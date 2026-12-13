@@ -62,3 +62,28 @@
 @media(max-width:360px){.header-actions .nav-item{padding:10px 7px;font-size:11px}.header-actions{gap:5px}}
 
 #ambient-toggle[hidden],.view-open #ambient-toggle{display:none}
+
+/* Olive and sage palette supplied by Rishith. */
+.about-landing{background:#ddead1;background:#ddead1}
+
+.about-atmosphere{background:radial-gradient(ellipse at 12% 85%,#a3c58570,transparent 63%),radial-gradient(ellipse at 100% 0,#c7ddb555,transparent 60%)}
+.about-copy h2,.about-intro strong{color:#35472e}.about-intro{color:#3f5336}.about-description,.about-aside,.about-description em{color:#4b6043}
+.about-open>.pond-signature{color:#658354}.about-open>.pond-signature span{color:#658354}
+[data-theme="light"] .view-open .identity{color:#4b6043;text-shadow:none}[data-theme="light"] .view-open .monogram span{color:#75975e}
+[data-theme="light"] .view-open .nav-shell,[data-theme="light"] .view-open .theme-toggle{background:linear-gradient(135deg,#ddead1b3,#c7ddb566);border-color:#65835445;box-shadow:inset 0 1px 1px #ffffff70,0 7px 24px #4b604312}
+[data-theme="light"] .view-open .nav-item,[data-theme="light"] .view-open .theme-sun,[data-theme="light"] .view-open .theme-moon{color:#4b6043}
+[data-theme="light"] .view-open .nav-item[aria-current="page"]{background:#87ab6940;color:#35472e}
+[data-theme="light"] .portfolio-view{background:linear-gradient(140deg,#ddead1f5,#c7ddb5ed);border-color:#95bb7270;color:#4b6043;box-shadow:inset 0 1px 0 #ffffff80,0 22px 70px #35472e35}
+[data-theme="light"] .portfolio-view h2,[data-theme="light"] .portfolio-view h3,[data-theme="light"] .view-lead{color:#35472e}
+[data-theme="light"] .portfolio-view h2 em,[data-theme="light"] .project-type,[data-theme="light"] .view-eyebrow{color:#658354}
+[data-theme="light"] .view-copy,[data-theme="light"] .project-feature p:not(.project-type),[data-theme="light"] .journey-entry p:not(.project-type){color:#4b6043}
+[data-theme="dark"] .about-landing{background:#20291e}[data-theme="dark"] .about-atmosphere{background:radial-gradient(ellipse at 16% 90%,#65835435,transparent 62%),radial-gradient(ellipse at 100% 0,#4b604328,transparent 60%)}
+[data-theme="dark"] .about-copy h2{color:#ddead1}[data-theme="dark"] .about-intro,[data-theme="dark"] .about-intro strong{color:#c7ddb5}[data-theme="dark"] .about-description,[data-theme="dark"] .about-aside,[data-theme="dark"] .about-description em{color:#b3cf99}
+[data-theme="dark"] .view-open .nav-shell,[data-theme="dark"] .view-open .theme-toggle{background:linear-gradient(140deg,#65835425,#20291e85);border-color:#95bb7250;box-shadow:inset 0 1px 1px #c7ddb530,0 8px 28px #111a1125}
+[data-theme="dark"] .view-open .nav-item,[data-theme="dark"] .view-open .identity,[data-theme="dark"] .view-open .theme-moon,[data-theme="dark"] .view-open .theme-sun{color:#c7ddb5}[data-theme="dark"] .view-open .monogram span{color:#95bb72}
+[data-theme="dark"] .view-open .nav-item[aria-current="page"]{background:#87ab692b;color:#ddead1}
+[data-theme="dark"] .portfolio-view{background:linear-gradient(140deg,#293524f5,#20291ef5);border-color:#75975e60;color:#c7ddb5}
+[data-theme="dark"] .portfolio-view h2,[data-theme="dark"] .portfolio-view h3,[data-theme="dark"] .view-lead{color:#ddead1}
+[data-theme="dark"] .portfolio-view h2 em,[data-theme="dark"] .project-type{color:#95bb72}
+[data-theme="dark"] .view-copy,[data-theme="dark"] .project-feature p:not(.project-type),[data-theme="dark"] .journey-entry p:not(.project-type){color:#b3cf99}
+@media(max-width:700px){.about-open .site-header:before{background:#ddead1ed}[data-theme="dark"] .about-open .site-header:before{background:#20291eed}}
