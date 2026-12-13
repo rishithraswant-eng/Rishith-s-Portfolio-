@@ -42,3 +42,16 @@
 @media(prefers-reduced-motion:reduce){.portrait-stage{cursor:default}}
 
 @media(max-width:700px){.about-open .site-header:before{content:"";position:absolute;z-index:-1;inset:-30px -30px -14px;background:#e0e8e2ed;backdrop-filter:blur(14px);mask-image:linear-gradient(#000 85%,transparent)}[data-theme="dark"] .about-open .site-header:before{background:#111e22ed}}
+
+/* About: typography follows the portfolio wordmark; the portrait carries the motion. */
+.about-copy{margin-top:clamp(160px,23vh,235px);width:43%;max-width:650px;padding-bottom:80px}
+.about-copy h2{font-family:'Manrope',sans-serif;font-size:clamp(60px,6.4vw,104px);font-weight:500;line-height:1.05;letter-spacing:-.065em;margin:0 0 36px;color:#1f3d32}
+.about-intro{font-family:'DM Sans',sans-serif;font-size:clamp(19px,1.65vw,24px);font-weight:400;line-height:1.55;letter-spacing:-.025em;color:#294b3e;margin:0 0 28px;text-wrap:pretty}
+.about-intro strong{font-weight:600;color:inherit}
+.about-description{font-family:'DM Sans',sans-serif;font-size:16px;font-weight:400;line-height:1.75;letter-spacing:-.01em;color:#496254;margin:0 0 19px;text-wrap:pretty}
+.about-aside{color:inherit}.about-description em{font-style:normal;color:inherit}
+[data-theme="dark"] .about-copy h2{color:#dfebe3}[data-theme="dark"] .about-intro,[data-theme="dark"] .about-intro strong{color:#c4d8ca}[data-theme="dark"] .about-description,[data-theme="dark"] .about-aside,[data-theme="dark"] .about-description em{color:#a3bdad}
+@media(min-width:1500px){.about-copy{left:51%;width:42%;margin-top:22vh}.about-description{font-size:18px}}
+@media(max-height:740px) and (min-width:1001px){.about-copy{margin-top:150px}.about-copy h2{font-size:68px;margin-bottom:27px}.about-intro{font-size:19px;margin-bottom:23px}.about-description{font-size:16px;line-height:1.65;margin-bottom:17px}}
+@media(max-width:1000px) and (min-width:701px){.about-copy{left:48%;width:46%;margin-top:160px}.about-copy h2{font-size:62px}.about-intro{font-size:19px}.about-description{font-size:16px;line-height:1.65}}
+@media(max-width:700px){.about-copy{left:auto;width:auto;margin:0;padding:183px 7% 30px}.about-copy h2{font-size:clamp(56px,16vw,76px);letter-spacing:-.065em;line-height:1.08;margin-bottom:29px}.about-intro{font-size:20px;line-height:1.55;margin-bottom:26px}.about-description{font-size:16px;line-height:1.75;margin-bottom:20px}}
