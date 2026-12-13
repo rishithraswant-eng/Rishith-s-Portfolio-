@@ -8,12 +8,12 @@ const gradient={addColorStop(){}};
 const context=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient},{get:(o,k)=>k in o?o[k]:()=>{}});
 const elements=new Map();
 function element(){return {style:{},dataset:{},hidden:false,inert:false,open:false,className:'',textContent:'',innerHTML:'',classList:{add(){},remove(){},toggle(){}},getContext:()=>context,getBoundingClientRect:()=>({width:1280,height:800}),addEventListener(){},setAttribute(){},focus(){},showModal(){this.open=true;},close(){this.open=false;}};}
-const sandbox={console,Math,Float32Array,Image:class{},Path2D:class{moveTo(){}bezierCurveTo(){}quadraticCurveTo(){}},innerWidth:1280,innerHeight:800,devicePixelRatio:1,matchMedia:q=>({matches:!q.includes('reduced'),addEventListener(){}}),requestAnimationFrame(){},addEventListener(){},setTimeout:()=>1,clearTimeout(){},window:{},document:{hidden:false,body:element(),querySelector:s=>{if(!elements.has(s))elements.set(s,element());return elements.get(s);},querySelectorAll:()=>[],createElement:()=>element(),addEventListener(){}},WaterSurface:class{resize(){}ripple(){}render(){}}};
+const sandbox={console,Math,Float32Array,Image:class{},Path2D:class{moveTo(){}bezierCurveTo(){}quadraticCurveTo(){}},innerWidth:1280,innerHeight:800,devicePixelRatio:1,matchMedia:q=>({matches:!q.includes('reduced'),addEventListener(){}}),requestAnimationFrame(){},addEventListener(){},setTimeout:()=>1,clearTimeout(){},window:{},location:{hash:""},localStorage:{setItem(){}},document:{documentElement:{dataset:{theme:"light"}},hidden:false,body:element(),querySelector:s=>{if(!elements.has(s))elements.set(s,element());return elements.get(s);},querySelectorAll:()=>[],createElement:()=>element(),addEventListener(){}},WaterSurface:class{resize(){}ripple(){}render(){}setTheme(){}}};
 vm.createContext(sandbox);
 sandbox.PondAudio=class{};
 const source=fs.readFileSync(new URL('./dist/pond.js',import.meta.url),'utf8').replace(/^import .*?;\s*/gm,'');
 vm.runInContext(source,sandbox);
-const api=vm.runInContext('({fish,axolotls,jellies,mouse,addRipple,ripples,setPaused,render})',sandbox);
+const api=vm.runInContext('({fish,axolotls,jellies,mouse,addRipple,ripples,setPaused,setView,setTheme,render})',sandbox);
 assert.equal(api.fish.length,5,'Five koi must be present');
 assert.equal(api.axolotls.length,3,'Three axolotls must be present');
 assert.equal(api.jellies.length,5,'Five jellyfish must be present');
@@ -34,3 +34,8 @@ assert.ok(!fs.readdirSync(new URL('./dist/assets/audio/',import.meta.url)).some(
 assert.ok(!html.includes('name-period'),'Name has no decorative full stop');
 assert.ok(html.includes('class="pond-corner-line"'),'Corner line is present');
 console.log('Passed: no external audio recordings, no retired samples, and updated heading structure.');
+
+api.setView('work',false);assert.equal(elements.get('#work').hidden,false);assert.equal(elements.get('#about').hidden,true);assert.equal(elements.get('.hero').hidden,true);
+api.setView('pond',false);assert.equal(elements.get('.hero').hidden,false);assert.equal(elements.get('#work').hidden,true);
+api.setTheme(true);assert.equal(sandbox.document.documentElement.dataset.theme,'dark');api.setTheme(false);assert.equal(sandbox.document.documentElement.dataset.theme,'light');
+console.log('Passed: working section navigation, return home, and light/dark state.');

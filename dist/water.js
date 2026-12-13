@@ -1,11 +1,11 @@
 // A lightweight, resolution-capped water surface. The pond remains visible if WebGL is unavailable.
 export class WaterSurface {
   constructor(canvas) {
-    this.canvas=canvas; this.gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,powerPreference:'low-power'});
+    this.canvas=canvas;this.night=0;this.nightTarget=0; this.gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,powerPreference:'low-power'});
     const gl=this.gl; if(!gl)return;
     const vertex=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
     const fragment=`precision mediump float;
-      uniform vec2 resolution;uniform float time;uniform vec3 waves[8];uniform sampler2D bed;uniform vec2 imageSize;
+      uniform vec2 resolution;uniform float time;uniform vec3 waves[8];uniform sampler2D bed;uniform vec2 imageSize;uniform float night;
       float caustic(vec2 uv,float t){
         vec2 p=mod(uv*5.5,6.283185)-250.;vec2 i=p;float c=1.;
         for(int n=0;n<4;n++){float tt=t*(1.-(3.5/float(n+1)));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));c+=1./max(.08,length(vec2(p.x/(sin(i.x+tt)/.008),p.y/(cos(i.y+tt)/.008))));}
@@ -20,7 +20,12 @@ export class WaterSurface {
         float viewportAspect=resolution.x/resolution.y;float imgAspect=imageSize.x/imageSize.y;vec2 fit=vec2(1.);if(viewportAspect>imgAspect)fit.y=imgAspect/viewportAspect;else fit.x=viewportAspect/imgAspect;
         vec2 sampleUV=(uv-.5)*fit*.976+.5+refraction;
         vec3 color=texture2D(bed,sampleUV).rgb*.94;
-        color+=vec3(.56,.88,.72)*(light*.35+ripple*.48+rays);
+        vec3 dayColor=color+vec3(.56,.88,.72)*(light*.35+ripple*.48+rays);
+        vec3 nightColor=vec3(.006,.016,.038)+color*vec3(.19,.34,.62);
+        float moonPool=exp(-length((uv-vec2(.74,.82))*vec2(2.2,3.7))*3.);
+        nightColor+=vec3(.11,.22,.37)*moonPool;
+        nightColor+=vec3(.3,.67,1.)*(light*.6+ripple*.68+rays*.7);
+        color=mix(dayColor,nightColor,night);
         gl_FragColor=vec4(color,1.);
       }`;
     const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.warn('Water shader unavailable:',gl.getShaderInfoLog(s));return null;}return s;};
@@ -28,12 +33,13 @@ export class WaterSurface {
     this.program=gl.createProgram();gl.attachShader(this.program,v);gl.attachShader(this.program,f);gl.linkProgram(this.program);
     if(!gl.getProgramParameter(this.program,gl.LINK_STATUS)){this.gl=null;return;}
     gl.useProgram(this.program);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const pos=gl.getAttribLocation(this.program,'p');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-    this.loc={resolution:gl.getUniformLocation(this.program,'resolution'),time:gl.getUniformLocation(this.program,'time'),waves:gl.getUniformLocation(this.program,'waves[0]'),bed:gl.getUniformLocation(this.program,'bed'),imageSize:gl.getUniformLocation(this.program,'imageSize')};
+    this.loc={resolution:gl.getUniformLocation(this.program,'resolution'),time:gl.getUniformLocation(this.program,'time'),waves:gl.getUniformLocation(this.program,'waves[0]'),bed:gl.getUniformLocation(this.program,'bed'),imageSize:gl.getUniformLocation(this.program,'imageSize'),night:gl.getUniformLocation(this.program,'night')};
     this.texture=gl.createTexture();this.image=new Image();this.image.onload=()=>{if(!this.gl)return;gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,this.image);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);this.ready=true;this.render(0);};this.image.src='./assets/pond-bed.png';
     this.waveData=new Float32Array(24);this.waveData.fill(-100);this.nextWave=0;
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.gl=null;canvas.style.opacity='0';});
   }
   resize(w,h){if(!this.gl)return;const scale=Math.min(1,1100/w);this.canvas.width=Math.round(w*scale);this.canvas.height=Math.round(h*scale);this.gl.viewport(0,0,this.canvas.width,this.canvas.height);}
   ripple(x,y,t,w,h){if(!this.gl)return;const i=(this.nextWave++%8)*3;this.waveData[i]=x/w;this.waveData[i+1]=1-y/h;this.waveData[i+2]=t;}
-  render(t){const gl=this.gl;if(!gl||!this.ready)return;gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.uniform1i(this.loc.bed,0);gl.uniform2f(this.loc.imageSize,this.image.naturalWidth,this.image.naturalHeight);gl.uniform2f(this.loc.resolution,this.canvas.width,this.canvas.height);gl.uniform1f(this.loc.time,t);gl.uniform3fv(this.loc.waves,this.waveData);gl.drawArrays(gl.TRIANGLES,0,6);}
+  setTheme(dark,immediate=false){this.nightTarget=dark?1:0;if(immediate)this.night=this.nightTarget;}
+  render(t){const gl=this.gl;if(!gl||!this.ready)return;this.night+=(this.nightTarget-this.night)*.055;gl.useProgram(this.program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.uniform1i(this.loc.bed,0);gl.uniform1f(this.loc.night,this.night);gl.uniform2f(this.loc.imageSize,this.image.naturalWidth,this.image.naturalHeight);gl.uniform2f(this.loc.resolution,this.canvas.width,this.canvas.height);gl.uniform1f(this.loc.time,t);gl.uniform3fv(this.loc.waves,this.waveData);gl.drawArrays(gl.TRIANGLES,0,6);}
 }

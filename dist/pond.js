@@ -6,7 +6,7 @@ const canvas=document.querySelector('#creatures'),ctx=canvas.getContext('2d',{al
 
 const pond=document.querySelector('#pond'),water=new WaterSurface(document.querySelector('#water'));
 
-const dialog=document.querySelector('#pond-dialog');
+let darkMode=document.documentElement.dataset.theme==='dark',activeView='pond';
 
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -178,7 +178,7 @@ class Jellyfish{
 
   update(dt,t){let ax=Math.sin(t*.3+this.phase)*3,ay=Math.cos(t*.22+this.phase)*3;const dx=this.x-mouse.x,dy=this.y-mouse.y,d=Math.hypot(dx,dy);if(mouse.active&&d<200&&d>0){ax+=dx/d*(200-d)*.8;ay+=dy/d*(200-d)*.8;}this.vx=(this.vx+ax*dt)*Math.pow(.6,dt);this.vy=(this.vy+ay*dt)*Math.pow(.6,dt);this.x+=this.vx*dt;this.y+=this.vy*dt;if(this.x<30)this.vx+=4;if(this.x>W-30)this.vx-=4;if(this.y<50)this.vy+=4;if(this.y>H-50)this.vy-=4;this.x=clamp(this.x,10,W-10);this.y=clamp(this.y,10,H-10);}
 
-  draw(t){ctx.save();ctx.translate(this.x,this.y);const R=this.radius*(.94+Math.sin(t*2.1+this.phase)*.06);ctx.rotate(Math.sin(t*.3+this.phase)*.3);const hue=this.id%2?'184,231,250':'230,205,250';
+  draw(t){ctx.save();if(darkMode){ctx.shadowColor=this.id%2?'#8bcaff':'#d7a5ff';ctx.shadowBlur=20;}ctx.translate(this.x,this.y);const R=this.radius*(.94+Math.sin(t*2.1+this.phase)*.06);ctx.rotate(Math.sin(t*.3+this.phase)*.3);const hue=this.id%2?'184,231,250':'230,205,250';
 
     for(let i=0;i<12;i++){const a=i/12*TAU;ctx.beginPath();for(let k=0;k<=18;k++){const s=k/18,r=R*(.5+s*1.5),aa=a+Math.sin(t*1.4+s*6+i)*.15*s;const x=Math.cos(aa)*r,y=Math.sin(aa)*r+s*R*.4;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.strokeStyle=`rgba(${hue},.47)`;ctx.lineWidth=i%2?1.3:.85;ctx.stroke();}
 
@@ -212,7 +212,7 @@ function addRipple(x,y,strength=1){ripples.push({x,y,birth:time,strength});water
 
 function drawRipples(){for(let i=ripples.length-1;i>=0;i--){const r=ripples[i],age=time-r.birth;if(age>3.4){ripples.splice(i,1);continue;}for(let k=0;k<3;k++){const a=age-k*.12;if(a<0)continue;const radius=a*69*r.strength+5;ctx.beginPath();ctx.ellipse(r.x,r.y,radius,radius*.7,0,0,TAU);ctx.strokeStyle=`rgba(220,253,235,${Math.max(0,(1-a/3.4)*.2*r.strength)})`;ctx.lineWidth=1.1;ctx.stroke();ctx.beginPath();ctx.ellipse(r.x+1,r.y+2,radius+2,radius*.7+2,0,0,TAU);ctx.strokeStyle=`rgba(4,45,43,${Math.max(0,(1-a/3.4)*.15)})`;ctx.stroke();}}}
 
-function drawAtmosphere(){for(const p of motes){const x=((p.x*W+Math.sin(time*.08+p.phase)*22)%W+W)%W,y=((p.y*H-time*(1+p.depth))%H+H)%H;ctx.fillStyle=`rgba(239,254,215,${.12+Math.sin(time*.5+p.phase)*.08})`;ellipse(ctx,x,y,p.r,p.r);ctx.fill();}for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.life+=.016;b.y-=.2;if(b.life>2){bubbles.splice(i,1);continue;}ctx.strokeStyle=`rgba(235,255,245,${(1-b.life/2)*.55})`;ctx.lineWidth=.7;ellipse(ctx,b.x,b.y,b.r,b.r);ctx.stroke();}}
+function drawAtmosphere(){for(const p of motes){const x=((p.x*W+Math.sin(time*.08+p.phase)*22)%W+W)%W,y=((p.y*H-time*(1+p.depth))%H+H)%H;ctx.fillStyle=darkMode?`rgba(174,224,255,${.38+Math.sin(time*.8+p.phase)*.22})`:`rgba(239,254,215,${.12+Math.sin(time*.5+p.phase)*.08})`;ellipse(ctx,x,y,p.r,p.r);ctx.fill();}for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.life+=.016;b.y-=.2;if(b.life>2){bubbles.splice(i,1);continue;}ctx.strokeStyle=`rgba(235,255,245,${(1-b.life/2)*.55})`;ctx.lineWidth=.7;ellipse(ctx,b.x,b.y,b.r,b.r);ctx.stroke();}}
 
 function render(dt){ctx.clearRect(0,0,W,H);for(const j of jellies){if(dt)j.update(dt,time);j.draw(time);}for(const a of axolotls){if(dt)a.update(dt,time);a.draw(time);}for(const f of fish){if(dt)f.update(dt,time);f.draw(time);}drawRipples();drawAtmosphere();water.render(time);}
 
@@ -226,7 +226,7 @@ pond.addEventListener('pointermove',e=>{
 
   if(e.target.closest('button,a,dialog')){mouse.active=false;return;}
 
-  mouse.x=e.clientX;mouse.y=e.clientY;mouse.lastMove=time;mouse.active=!paused&&!dialog.open;
+  mouse.x=e.clientX;mouse.y=e.clientY;mouse.lastMove=time;mouse.active=!paused&&activeView==='pond';
 
   if(mouse.active&&time-lastTrail>.22){addRipple(mouse.x,mouse.y,.25);lastTrail=time;}
 
@@ -234,23 +234,19 @@ pond.addEventListener('pointermove',e=>{
 
 pond.addEventListener('pointerleave',()=>{mouse.active=false;});
 
-pond.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;mouse.x=e.clientX;mouse.y=e.clientY;mouse.active=!paused;if(!paused){addRipple(mouse.x,mouse.y,1);audio.drop();}if(e.pointerType==='touch'){mouse.lastMove=time;setTimeout(()=>{mouse.active=false;},6500);}});
+pond.addEventListener('pointerdown',e=>{if(activeView!=='pond'||e.target.closest('button,a'))return;mouse.x=e.clientX;mouse.y=e.clientY;mouse.active=!paused;if(!paused){addRipple(mouse.x,mouse.y,1);audio.drop();}if(e.pointerType==='touch'){mouse.lastMove=time;setTimeout(()=>{mouse.active=false;},6500);}});
 
 let toastTimer;function showToast(message){const t=document.querySelector('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500);}
 
-document.querySelector('[data-action="home"]').addEventListener('click',()=>{mouse.active=false;});
-
-const dialogViews={
-
-  inhabitants:`<div class="dialog-kicker">A SMALL, LIVING WORLD</div><h2 id="dialog-title">Meet the little locals.</h2><p>A few unlikely friends, sharing a little corner of my imagination.</p><div class="inhabitant"><span class="animal-symbol" aria-hidden="true">魚</span><div><h3>The curious koi</h3><p>Five individually patterned swimmers. Move your mouse slowly and watch them follow your pointer.</p></div></div><div class="inhabitant"><span class="animal-symbol" aria-hidden="true">✿</span><div><h3>The rosy axolotls</h3><p>Three gentle explorers with feathery pink gills, tiny paddling feet, and a rather unhurried approach to life. Come closer and they may investigate.</p></div></div><div class="inhabitant"><span class="animal-symbol" aria-hidden="true">◌</span><div><h3>The shy moon jellies</h3><p>Five luminous little daydreams. They drift quietly until your cursor comes close, then gently swim away.</p></div></div><p class="dialog-bottom">An imagined ecosystem. These creatures don’t share a habitat in the wild—here, imagination makes the rules.</p>`,
-
-  story:`<div class="dialog-kicker">A LITTLE CONTEXT</div><h2 id="dialog-title">Imagination,<br>with a pulse.</h2><p>I’m Rishith Raswant. I Make imagination come to life.</p><p>This pond is the beginning of my portfolio: a small world built to be explored, with details that reward a moment of curiosity.</p><p>Move through the water. Let a koi catch up. Find the axolotls. Take your time.</p><p class="dialog-bottom">You’re exploring the first chapter. The rest of the portfolio will grow from here.</p>`,
-
-};
-
-let lastFocus;document.querySelectorAll('[data-dialog]').forEach(b=>b.addEventListener('click',()=>{lastFocus=b;document.querySelector('#dialog-content').innerHTML=dialogViews[b.dataset.dialog];dialog.showModal();mouse.active=false;}));
-
-document.querySelector('.dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('close',()=>lastFocus?.focus());
+const views=['about','work','journey'];
+function setView(name,focus=true){activeView=views.includes(name)?name:'pond';mouse.active=false;document.querySelector('.hero').hidden=activeView!=='pond';for(const view of views){const panel=document.querySelector('#'+view);panel.hidden=view!==activeView;if(view===activeView&&focus)panel.focus({preventScroll:true});}document.querySelectorAll('[data-view]').forEach(link=>{const current=link.dataset.view===activeView;link.classList.toggle('active',current);if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});document.title=activeView==='pond'?'Rishith Raswant - Imagination, alive.':({about:'About me',work:'Work',journey:'Journey'}[activeView]+' - Rishith Raswant');pond.classList.toggle('view-open',activeView!=='pond');}
+addEventListener('hashchange',()=>setView(location.hash.slice(1)));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&activeView!=='pond')location.hash='pond';});
+setView(location.hash.slice(1),false);
+const themeToggle=document.querySelector('#theme-toggle');
+function setTheme(dark,persist=true){darkMode=Boolean(dark);document.documentElement.dataset.theme=darkMode?'dark':'light';themeToggle.setAttribute('aria-checked',String(darkMode));themeToggle.title=darkMode?'Switch to the sunlit pond':'Switch to the moonlit pond';document.querySelector('meta[name="theme-color"]').setAttribute('content',darkMode?'#081824':'#164d4b');water.setTheme(darkMode,paused||!persist);if(persist){try{localStorage.setItem('rishith-pond-theme',darkMode?'dark':'light');}catch{}}if(paused)render(0);}
+themeToggle.addEventListener('click',()=>setTheme(!darkMode));
+setTheme(darkMode,false);
 
 function setPaused(value){paused=value;if(value)mouse.active=false;}
 

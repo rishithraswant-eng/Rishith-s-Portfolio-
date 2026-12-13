@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('rishith-pond-theme')==='dark'?'dark':'light';}catch{}</script>
   <meta name="theme-color" content="#164d4b">
   <meta name="description" content="Step into Rishith Raswant’s living pond. An interactive portfolio where imagination comes to life.">
   <title>Rishith Raswant — Imagination, alive.</title>
@@ -21,17 +22,44 @@
 
     <header class="site-header entrance">
       <a class="identity" href="./" aria-label="Rishith Raswant home"><span class="monogram">r<span>.</span></span><span class="identity-name">RISHITH<br>RASWANT</span></a>
+      <div class="header-actions">
+      <button class="glass theme-toggle" id="theme-toggle" role="switch" aria-checked="false" aria-label="Dark theme" title="Switch to the moonlit pond"><svg class="theme-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><svg class="theme-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.5 14.8A8 8 0 0 1 9.2 4.5a8 8 0 1 0 10.3 10.3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="theme-thumb" aria-hidden="true"></span></button>
       <nav class="glass nav-shell" aria-label="Main navigation">
-        <button class="nav-item active" data-action="home"><span class="nav-dot"></span>The pond</button>
-        <button class="nav-item" data-dialog="inhabitants">Inhabitants</button>
-        <button class="nav-item" data-dialog="story">A little context</button>
+        <a class="nav-item" href="#about" data-view="about">About me</a>
+        <a class="nav-item" href="#work" data-view="work">Work</a>
+        <a class="nav-item" href="#journey" data-view="journey">Journey</a>
         <button class="ambient-toggle is-muted" id="ambient-toggle" aria-label="Unmute pond ambience" aria-pressed="true" title="Unmute pond ambience"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m11 5-5 4H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path class="ambient-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path class="ambient-slash" d="m16 10 4 4m0-4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
       </nav>
+      </div>
     </header>
 
     <section class="hero" id="intro" aria-labelledby="hero-title">
       <h1 id="hero-title" aria-label="Hi, I am Rishith Raswant"><span class="greeting entrance">Hi, I am</span><span class="name-line entrance">RISHITH</span><span class="name-line surname entrance">RASWANT</span></h1>
       <p class="tagline entrance">I Make imagination <em>come to life</em></p>
+    </section>
+
+    <section class="portfolio-view glass" id="about" hidden aria-labelledby="about-title" tabindex="-1">
+      <a class="back-to-pond" href="#pond"><span aria-hidden="true">×</span> Back to the pond</a>
+      <p class="view-eyebrow">ABOUT ME</p>
+      <h2 id="about-title">A little imagination.<br><em>A world of possibility.</em></h2>
+      <p class="view-lead">I'm Rishith Raswant.<br>I Make imagination come to life.</p>
+      <p class="view-copy">This pond is the opening chapter of my portfolio. A place where an idea becomes something you can move through, play with, and make your own.</p>
+      <div class="view-footnote"><span class="view-spark" aria-hidden="true">✳</span> A small introduction. More of my story is on its way.</div>
+    </section>
+
+    <section class="portfolio-view glass" id="work" hidden aria-labelledby="work-title" tabindex="-1">
+      <a class="back-to-pond" href="#pond"><span aria-hidden="true">×</span> Back to the pond</a>
+      <p class="view-eyebrow">WORK</p>
+      <h2 id="work-title">Ideas, <em>out in the world.</em></h2>
+      <article class="project-feature"><a class="project-image" href="#pond" aria-label="Explore The Living Pond"><img src="./assets/pond-bed.png" alt="Sunlight over a turquoise pond framed by lush aquatic plants"><span class="project-image-label">Explore the pond</span></a><div><p class="project-type">INTERACTIVE PORTFOLIO</p><h3>The Living Pond</h3><p>Curious koi, shy jellyfish, and a little world that responds to you. My portfolio's first project is the place you're standing in.</p><div class="project-tags"><span>Interaction</span><span>Motion</span><span>Living worlds</span></div></div></article>
+    </section>
+
+    <section class="portfolio-view glass" id="journey" hidden aria-labelledby="journey-title" tabindex="-1">
+      <a class="back-to-pond" href="#pond"><span aria-hidden="true">×</span> Back to the pond</a>
+      <p class="view-eyebrow">JOURNEY</p>
+      <h2 id="journey-title">Every world starts<br><em>with a small idea.</em></h2>
+      <div class="journey-entry"><span class="journey-node" aria-hidden="true"></span><p class="project-type">THE FIRST CHAPTER</p><h3>A home for my imagination</h3><p>It started with a pond that could feel alive. Then came the swimming koi, the little axolotls, the curious interactions, and a world that changes with the light.</p></div>
+      <p class="view-footnote">The next chapters are still being written.</p>
     </section>
 
 
@@ -41,10 +69,6 @@
     <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
   </main>
 
-  <dialog id="pond-dialog" class="glass pond-dialog" aria-labelledby="dialog-title">
-    <button class="dialog-close" aria-label="Close dialog"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
-    <div id="dialog-content"></div>
-  </dialog>
   <script type="module" src="./pond.js"></script>
 </body>
 </html>

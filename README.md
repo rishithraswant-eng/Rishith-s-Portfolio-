@@ -13,9 +13,9 @@ Run `npm run dev` from this directory and open `http://127.0.0.1:5188`. Use `npm
 - Five luminous moon jellies steer away from the pointer.
 - A WebGL water surface adds moving caustics and ripple refraction over the pond bed. Canvas ripples remain available if WebGL is unsupported.
 - Glass navigation, inhabitants and context dialogs, an original felt-piano ambient score and synthesized pond sounds, starting on first interaction, and an icon mute control in the navigation.
-- Touch interaction, keyboard-accessible controls and native modal focus handling. Reduced-motion preferences start the pond paused.
+- Touch interaction, keyboard-accessible controls and section focus management. Reduced-motion preferences start the pond paused.
 
-Only the landing page is implemented. No invented projects, contact details, or unfinished section links are included.
+The landing page includes working About me, Work, and Journey sections. The Work section features the Living Pond itself; the introduction and first journey entry use only established project context. No invented jobs, credentials, projects, or contact details are included.
 
 ## Files
 
@@ -26,3 +26,7 @@ Only the landing page is implemented. No invented projects, contact details, or 
 The botanical pond bed in `dist/assets/pond-bed.png` was created with the built-in image-generation tool for this project. The animals, ripples, and water movement are rendered in code. The final generation prompt is preserved in `asset-provenance.json`. The reference photograph was used for axolotl anatomy and coloring, rather than inserted as a rectangular photograph.
 
 Audio provenance and the reference licensing pages are preserved in `dist/assets/audio/credits.json`. No Minecraft samples, stock recordings or game compositions are packaged.
+
+## Themes and navigation
+
+Use the sun/moon switch to change between the sunlit botanical pond and a moonlit blue pond. The preference is stored in browser local storage. Water caustics and refraction respond to the selected theme, jellyfish glow more strongly at night, and reduced-motion preferences remain respected. Navigation uses real hash links, supports direct section URLs, and returns to the pond with Escape or the section return link.
