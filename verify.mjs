@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 
 // Exercise the actual animation module against a small DOM/canvas harness.
 // Visual rendering and WebGL compilation are checked separately in the browser.
@@ -13,7 +14,7 @@ vm.createContext(sandbox);
 sandbox.PondAudio=class{};
 const source=fs.readFileSync(new URL('./dist/pond.js',import.meta.url),'utf8').replace(/^import .*?;\s*/gm,'');
 vm.runInContext(source,sandbox);
-const api=vm.runInContext('({fish,axolotls,jellies,mouse,addRipple,ripples,setExploring,setPaused,render})',sandbox);
+const api=vm.runInContext('({fish,axolotls,jellies,mouse,addRipple,ripples,setPaused,render})',sandbox);
 assert.equal(api.fish.length,5,'Five koi must be present');
 assert.equal(api.axolotls.length,3,'Three axolotls must be present');
 assert.equal(api.jellies.length,5,'Five jellyfish must be present');
@@ -23,7 +24,9 @@ for(const f of api.fish){assert.ok(Number.isFinite(f.x)&&Number.isFinite(f.y),'K
 for(let step=0;step<1200;step++)for(const a of api.axolotls){a.update(1/60,step/60);for(const index of [3,8])for(const side of [-1,1]){const limb=a.limbPose(index,side,step/60);assert.equal(limb.anchor,a.spine[index],'Limbs stay attached to their body segment while turning');assert.ok(Math.hypot(limb.wrist.x-limb.root.x,limb.wrist.y-limb.root.y)<28,'Limbs stay compact');assert.equal(limb.digits,index===3?4:5);}}
 const j=api.jellies[0];j.x=680;j.y=400;j.vx=0;j.vy=0;for(let i=0;i<60;i++)j.update(1/60,i/60);assert.ok(j.x>690,'Jellyfish moves away from a nearby pointer');
 for(let i=0;i<30;i++)api.addRipple(200,300);assert.equal(api.ripples.length,20,'Ripple queue has a bounded size');
-api.setExploring(true);assert.equal(elements.get('.hero').inert,true);assert.equal(elements.get('#return-button').hidden,false);api.setExploring(false);assert.equal(elements.get('.hero').inert,false);assert.equal(elements.get('#return-button').hidden,true);
 api.setPaused(true);api.render(0);
-const html=fs.readFileSync(new URL('./dist/index.html',import.meta.url),'utf8');for(const removed of ['worm-cursor','hero-actions','pond-note','axo-marker','sound-toggle'])assert.ok(!html.includes(removed),`${removed} removed from the page`);
-console.log('Passed: creature counts, koi pursuit, attached axolotl limbs, finite spines, jellyfish avoidance, bounded ripples, exploration return, paused rendering and requested UI removals.');
+const html=fs.readFileSync(new URL('./dist/index.html',import.meta.url),'utf8');for(const removed of ['worm-cursor','hero-actions','pond-note','axo-marker','sound-toggle','explore-top','pond-controls','pond-footer','return-button'])assert.ok(!html.includes(removed),`${removed} removed from the page`);
+console.log('Passed: creature counts, koi pursuit, attached axolotl limbs, finite spines, jellyfish avoidance, bounded ripples, paused rendering and requested UI removals.');
+const credits=JSON.parse(fs.readFileSync(new URL('./dist/assets/audio/credits.json',import.meta.url),'utf8'));
+for(const [name,asset] of Object.entries(credits.files)){const data=fs.readFileSync(new URL(`./dist/assets/audio/${name}`,import.meta.url));assert.equal(createHash('sha1').update(data).digest('hex'),asset.sha1,`Official Minecraft sample ${name} matches its asset index`);assert.equal(data.subarray(0,4).toString(),'OggS');}
+console.log('Passed: all five Minecraft sound assets match official checksums and Ogg headers.');

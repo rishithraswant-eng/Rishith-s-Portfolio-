@@ -2,8 +2,6 @@ import {WaterSurface} from './water.js';
 
 import {PondAudio} from './audio.js';
 
-
-
 const canvas=document.querySelector('#creatures'),ctx=canvas.getContext('2d',{alpha:true});
 
 const pond=document.querySelector('#pond'),water=new WaterSurface(document.querySelector('#water'));
@@ -11,8 +9,6 @@ const pond=document.querySelector('#pond'),water=new WaterSurface(document.query
 const dialog=document.querySelector('#pond-dialog');
 
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-
-const finePointer=matchMedia('(hover: hover) and (pointer: fine)');
 
 const TAU=Math.PI*2;
 
@@ -24,19 +20,15 @@ const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
 function rng(seed){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
-let W=innerWidth,H=innerHeight,DPR=1,time=0,last=0,paused=reducedMotion.matches,exploring=false;
+let W=innerWidth,H=innerHeight,DPR=1,time=0,last=0,paused=reducedMotion.matches;
 
 let mouse={x:W*.65,y:H*.4,active:false,lastMove:0},lastBite=-20,lastTrail=-2;
 
 const ripples=[],motes=[],bubbles=[],fish=[],jellies=[],axolotls=[];
 
-
-
 function ellipse(c,x,y,rx,ry,angle=0){c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),angle,0,TAU);}
 
 function organicPatch(c,x,y,rx,ry,r,rotation=0){c.save();c.translate(x,y);c.rotate(rotation);c.beginPath();for(let i=0;i<=22;i++){const a=i/22*TAU;const n=.82+r()*.32;const px=Math.cos(a)*rx*n,py=Math.sin(a)*ry*n;if(!i)c.moveTo(px,py);else c.lineTo(px,py);}c.closePath();c.fill();c.restore();}
-
-
 
 // Each koi has a unique, detailed skin. It is mapped in strips onto a flexible spine at runtime.
 
@@ -79,8 +71,6 @@ const koiStyles=[
   {base:'#ebe5c9',light:'#fffbe7',dark:'#a3b7a6',patch:'#e24928',pattern:[[452,100,27,25],[225,85,37,26],[152,112,22,20]]}
 
 ];
-
-
 
 class Koi{
 
@@ -138,8 +128,6 @@ class Koi{
 
 }
 
-
-
 class Axolotl{
 
   constructor(id){this.id=id;this.angle=-2.3+id*2.1;this.phase=1+id*2.8;this.spine=[];this.reset();}
@@ -182,8 +170,6 @@ class Axolotl{
 
 }
 
-
-
 class Jellyfish{
 
   constructor(id){this.id=id;this.vx=0;this.vy=0;this.phase=id*4.8;this.reset();}
@@ -206,8 +192,6 @@ class Jellyfish{
 
 }
 
-
-
 function resize(){
 
   const rect=pond.getBoundingClientRect();W=rect.width;H=rect.height;DPR=Math.min(devicePixelRatio||1,1.8);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);water.resize(W,H);fish.forEach(f=>f.reset());axolotls.forEach(a=>a.reset());jellies.forEach(j=>j.reset());
@@ -224,8 +208,6 @@ const random=rng(983);for(let i=0;i<45;i++)motes.push({x:random(),y:random(),r:.
 
 resize();let resizeTimer;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,150);});
 
-
-
 function addRipple(x,y,strength=1){ripples.push({x,y,birth:time,strength});water.ripple(x,y,time,W,H);if(ripples.length>20)ripples.shift();}
 
 function drawRipples(){for(let i=ripples.length-1;i>=0;i--){const r=ripples[i],age=time-r.birth;if(age>3.4){ripples.splice(i,1);continue;}for(let k=0;k<3;k++){const a=age-k*.12;if(a<0)continue;const radius=a*69*r.strength+5;ctx.beginPath();ctx.ellipse(r.x,r.y,radius,radius*.7,0,0,TAU);ctx.strokeStyle=`rgba(220,253,235,${Math.max(0,(1-a/3.4)*.2*r.strength)})`;ctx.lineWidth=1.1;ctx.stroke();ctx.beginPath();ctx.ellipse(r.x+1,r.y+2,radius+2,radius*.7+2,0,0,TAU);ctx.strokeStyle=`rgba(4,45,43,${Math.max(0,(1-a/3.4)*.15)})`;ctx.stroke();}}}
@@ -237,8 +219,6 @@ function render(dt){ctx.clearRect(0,0,W,H);for(const j of jellies){if(dt)j.updat
 function loop(now){const dt=clamp((now-last)/1000,0,.04);last=now;if(!paused&&!document.hidden){time+=dt;render(dt);}requestAnimationFrame(loop);}
 
 requestAnimationFrame(loop);
-
-
 
 // Koi follow the normal pointer; jellyfish use the opposite steering force.
 
@@ -256,17 +236,9 @@ pond.addEventListener('pointerleave',()=>{mouse.active=false;});
 
 pond.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;mouse.x=e.clientX;mouse.y=e.clientY;mouse.active=!paused;if(!paused){addRipple(mouse.x,mouse.y,1);audio.drop();}if(e.pointerType==='touch'){mouse.lastMove=time;setTimeout(()=>{mouse.active=false;},6500);}});
 
-
-
 let toastTimer;function showToast(message){const t=document.querySelector('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500);}
 
-function setExploring(value){exploring=value;pond.classList.toggle('exploring',value);document.querySelector('.hero').inert=value;document.querySelector('.nav-shell').inert=value;document.querySelector('#return-button').hidden=!value;document.querySelector('#explore-top span').textContent=value?'Back to Rishith':'Take a breath';if(value){document.querySelector('#return-button').focus({preventScroll:true});showToast(finePointer.matches?'Move your pointer. The koi are curious.':'Touch the water. The koi will come to you.');}else{mouse.active=false;document.querySelector('#explore-top').focus({preventScroll:true});}}
-
-document.querySelectorAll('[data-action="explore"]').forEach(b=>b.addEventListener('click',()=>setExploring(!exploring)));
-
-document.querySelector('[data-action="home"]').addEventListener('click',()=>setExploring(false));
-
-
+document.querySelector('[data-action="home"]').addEventListener('click',()=>{mouse.active=false;});
 
 const dialogViews={
 
@@ -274,27 +246,15 @@ const dialogViews={
 
   story:`<div class="dialog-kicker">A LITTLE CONTEXT</div><h2 id="dialog-title">Imagination,<br>with a pulse.</h2><p>I’m Rishith Raswant. I Make imagination come to life.</p><p>This pond is the beginning of my portfolio: a small world built to be explored, with details that reward a moment of curiosity.</p><p>Move through the water. Let a koi catch up. Find the axolotls. Take your time.</p><p class="dialog-bottom">You’re exploring the first chapter. The rest of the portfolio will grow from here.</p>`,
 
-  guide:`<div class="dialog-kicker">A MOMENT OF DISCOVERY</div><h2 id="dialog-title">Make yourself at home.</h2><ul class="guide-list"><li><strong>Move your pointer</strong> and the curious koi will follow. On a touch screen, tap a spot for them to investigate.</li><li><strong>Click or tap the water</strong> to make ripples.</li><li><strong>Get close to a jellyfish</strong> and watch it drift away.</li><li><strong>Take a breath</strong> hides the introduction so you can enjoy the whole pond.</li><li><strong>Pond ambience</strong> begins with your first click or key press. You can mute it using the small speaker in the navigation. Use pause whenever you prefer a still pond.</li></ul>`
-
 };
 
 let lastFocus;document.querySelectorAll('[data-dialog]').forEach(b=>b.addEventListener('click',()=>{lastFocus=b;document.querySelector('#dialog-content').innerHTML=dialogViews[b.dataset.dialog];dialog.showModal();mouse.active=false;}));
 
 document.querySelector('.dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('close',()=>lastFocus?.focus());
 
-
-
-function setPaused(value){paused=value;const b=document.querySelector('#motion-toggle');b.setAttribute('aria-pressed',String(value));b.setAttribute('aria-label',value?'Resume pond animation':'Pause pond animation');b.title=value?'Resume animation':'Pause animation';document.querySelector('#motion-icon').innerHTML=value?'<path d="m9 6 9 6-9 6V6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>':'<path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';if(value){mouse.active=false;}showToast(value?'The pond is resting.':'The pond is alive again.');}
-
-document.querySelector('#motion-toggle').addEventListener('click',()=>setPaused(!paused));
-
-if(reducedMotion.matches){setPaused(true);document.querySelector('#toast').classList.remove('show');}
+function setPaused(value){paused=value;if(value)mouse.active=false;}
 
 reducedMotion.addEventListener('change',e=>setPaused(e.matches));
-
-
-
-
 
 const audio=new PondAudio();
 
@@ -311,4 +271,3 @@ document.addEventListener('keydown',startAmbience);
 ambientButton.addEventListener('click',async()=>{try{await audio.toggle();syncAmbient();}catch{showToast('Pond audio isn’t available in this browser.');}});
 
 document.addEventListener('visibilitychange',()=>{if(audio.context){if(document.hidden)audio.context.suspend();else if(audio.enabled)audio.context.resume().catch(()=>{});}});
-
