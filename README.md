@@ -8,11 +8,11 @@ Run `npm run dev` from this directory and open `http://127.0.0.1:5188`. Use `npm
 
 ## Experience
 
-- Five koi use individual scale textures and flexible spines. They pursue a worm pointer and gently separate from each other.
-- A pink axolotl has articulated feet, a flexible tail, and six feathery gills inspired by the supplied reference.
-- Two translucent moon jellies steer away from the pointer.
+- Five koi use individual scale textures and flexible spines. They pursue the normal mouse pointer and gently separate from each other.
+- Three pink axolotls have body-attached articulated feet, a flexible tail, and six feathery gills inspired by the supplied reference.
+- Five luminous moon jellies steer away from the pointer.
 - A WebGL water surface adds moving caustics and ripple refraction over the pond bed. Canvas ripples remain available if WebGL is unsupported.
-- Glass navigation, inhabitants and context dialogs, a quiet exploration mode, optional synthesized water audio, and pause/resume controls.
+- Glass navigation, inhabitants and context dialogs, a quiet exploration mode, layered synthesized water ambience that begins on first interaction, with an icon mute control in the navigation, and pause/resume controls.
 - Touch interaction, keyboard-accessible controls and native modal focus handling. Reduced-motion preferences start the pond paused.
 
 Only the landing page is implemented. No invented projects, contact details, or unfinished section links are included.
