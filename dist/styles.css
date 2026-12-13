@@ -57,3 +57,6 @@
 @media(max-width:700px){.about-copy{left:auto;width:auto;margin:0;padding:183px 7% 30px}.about-copy h2{font-size:clamp(56px,16vw,76px);letter-spacing:-.065em;line-height:1.08;margin-bottom:29px}.about-intro{font-size:20px;line-height:1.55;margin-bottom:26px}.about-description{font-size:16px;line-height:1.75;margin-bottom:20px}}
 
 .portrait-fallback{filter:grayscale(1);opacity:.82}
+
+@media(max-width:600px){.header-actions{gap:7px}.header-actions .nav-shell{gap:0;padding:4px}.header-actions .nav-item{padding:10px 9px}.header-actions .theme-toggle{width:57px;gap:8px}.header-actions .ambient-toggle{width:30px;min-width:30px}}
+@media(max-width:360px){.header-actions .nav-item{padding:10px 7px;font-size:11px}.header-actions{gap:5px}}
