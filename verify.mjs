@@ -11,6 +11,7 @@ function element(){return {style:{},dataset:{},hidden:false,inert:false,open:fal
 const sandbox={console,Math,Float32Array,Image:class{},Path2D:class{moveTo(){}bezierCurveTo(){}quadraticCurveTo(){}},innerWidth:1280,innerHeight:800,devicePixelRatio:1,matchMedia:q=>({matches:!q.includes('reduced'),addEventListener(){}}),requestAnimationFrame(){},addEventListener(){},setTimeout:()=>1,clearTimeout(){},window:{},location:{hash:""},localStorage:{setItem(){}},document:{documentElement:{dataset:{theme:"light"}},hidden:false,body:element(),querySelector:s=>{if(!elements.has(s))elements.set(s,element());return elements.get(s);},querySelectorAll:()=>[],createElement:()=>element(),addEventListener(){}},WaterSurface:class{resize(){}ripple(){}render(){}setTheme(){}}};
 vm.createContext(sandbox);
 sandbox.PondAudio=class{};
+sandbox.PortraitParticles=class{setActive(){}};
 const source=fs.readFileSync(new URL('./dist/pond.js',import.meta.url),'utf8').replace(/^import .*?;\s*/gm,'');
 vm.runInContext(source,sandbox);
 const api=vm.runInContext('({fish,axolotls,jellies,mouse,addRipple,ripples,setPaused,setView,setTheme,render})',sandbox);

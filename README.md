@@ -30,3 +30,7 @@ Audio provenance and the reference licensing pages are preserved in `dist/assets
 ## Themes and navigation
 
 Use the sun/moon switch to change between the sunlit botanical pond and a moonlit blue pond. The preference is stored in browser local storage. Water caustics and refraction respond to the selected theme, jellyfish glow more strongly at night, and reduced-motion preferences remain respected. Navigation uses real hash links, supports direct section URLs, and returns to the pond with Escape or the section return link.
+
+## About landing
+
+The About section pairs the supplied biography with a transparent subject cutout. `dist/portrait.js` samples only visible subject pixels into a WebGL particle portrait: move over it to scatter locally, or click/tap to disperse the silhouette. Particles return to their source positions. Rendering stops outside About; reduced-motion preferences disable dispersal, and a static cutout remains available without WebGL. Light and dark palettes share the site theme switch. Portrait generation provenance is recorded in `portrait-provenance.json`.

@@ -1,0 +1,6 @@
+{
+  "asset": "dist/assets/rishith-cutout.png",
+  "source": "User-supplied portrait photograph",
+  "method": "image_gen.imagegen transparent subject extraction",
+  "prompt": "Background extraction only. Make a clean transparent PNG cutout of ONLY the photographed young man in the supplied image, from his hair down to the existing bottom image edge at his thighs. Keep the exact person, face, profile, hair, skin tone, black shirt, hands, cream trousers, pose and original photographic appearance. Do not redraw, beautify, change facial features, change clothing, invent feet, or extend the body. Remove ALL sky, clouds, landscape, railing, decorative ironwork and stone. There must be no railing between or behind his arms or legs. Preserve natural fine hair edges and fingers. Crop tightly around the man with a small transparent margin, upright portrait format. The output must have genuine alpha transparency, no background, no text, no shadow."
+}
