@@ -75,3 +75,24 @@
 @media(max-width:360px){.door-gallery{gap:30px 22px}.door-frame{height:220px}.door-caption{font-size:12px}.door-plaque{font-size:6px}.chapter-heading h2{font-size:38px}}
 @media(max-width:700px){.about-landing{display:block}}
 @media(prefers-reduced-motion:reduce){.about-landing{scroll-behavior:auto}.door-leaf,.door-floor,.stack-station,.station-select svg{transition:none}.skill-room[open]{animation:none}.skill-door:hover .door-leaf{transform:none}}
+
+/* Skill articles as collected Polaroid notes, under a string of warm lights. */
+.skill-room.polaroid-room,[data-theme="dark"] .skill-room.polaroid-room{width:min(790px,94vw);max-height:90svh;padding:18px 20px 24px;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;scrollbar-width:thin;scrollbar-color:#b7b9a760 transparent}
+.polaroid-print{position:relative;padding:18px 18px 40px;background:#f2f1e8;border:1px solid #fff9;box-shadow:0 20px 65px #0005,1px 3px 0 #d3d4c7;isolation:isolate}
+.polaroid-print:before,.polaroid-print:after{content:"";position:absolute;top:-8px;left:37px;width:14px;height:39px;background:linear-gradient(90deg,#a28e6e,#d6c5a2 50%,#ad9773);box-shadow:1px 3px 5px #0003;transform:rotate(-6deg);z-index:3;border-radius:2px}.polaroid-print:after{left:auto;right:38px;transform:rotate(7deg)}
+.room-memory{position:relative;height:220px;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#819b7950,transparent 65%),linear-gradient(140deg,#263d3d,#203038 80%);box-shadow:inset 0 0 35px #0004}
+#room-scene{position:absolute;inset:30px 0 8px;opacity:.92}#room-scene svg{height:100%;width:100%;filter:drop-shadow(0 7px 8px #0003)}
+.fairy-lights{position:absolute;top:0;left:0;right:0;width:100%;height:auto;overflow:visible;pointer-events:none}.fairy-lights g{filter:drop-shadow(0 0 5px #ffd58b) drop-shadow(0 0 13px #ffc56a80)}.fairy-lights ellipse{animation:fairy-glimmer 4s ease-in-out infinite alternate}.fairy-lights ellipse:nth-child(3n){animation-delay:-1.7s}.fairy-lights ellipse:nth-child(2n){animation-delay:-2.8s}
+.memory-caption{position:absolute;bottom:13px;left:20px;font:italic 16px Georgia,serif;color:#dfdfcc;letter-spacing:.2px;text-shadow:0 1px 4px #0006}
+.polaroid-copy{padding:30px 24px 0}.polaroid-room .room-category,[data-theme="dark"] .polaroid-room .room-category{color:#6c735e;font-size:11px;letter-spacing:1.2px;margin-bottom:20px;padding-left:11px}
+.polaroid-room h2,[data-theme="dark"] .polaroid-room h2{color:#344436;font-size:clamp(30px,3.3vw,44px);line-height:1.15;letter-spacing:-.04em}
+.polaroid-room .room-lead,[data-theme="dark"] .polaroid-room .room-lead{color:#495b49;font:italic 21px/1.6 Georgia,serif;margin-bottom:24px}
+.polaroid-room .room-body p,[data-theme="dark"] .polaroid-room .room-body p{color:#53604f;font-size:16px;line-height:1.85}
+.polaroid-room .room-skillset,[data-theme="dark"] .polaroid-room .room-skillset{border-color:#67735e30;margin-top:26px}.polaroid-room .room-skillset h3{color:#495b49}.polaroid-room .room-skillset p,[data-theme="dark"] .polaroid-room .room-skillset p{color:#68715e;font-size:13px}
+.polaroid-room .room-close,[data-theme="dark"] .polaroid-room .room-close{z-index:4;top:46px;right:49px;color:#f0ecda;background:#1828298c;backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 #fff2}
+.polaroid-room .room-close:hover{background:#182829d9}
+[data-theme="dark"] .polaroid-print{background:#e5e5d9;border-color:#eeeddf80;box-shadow:0 25px 90px #0008,1px 3px 0 #a5ab9a}
+.about-social-footer{position:relative;margin:0 6%;padding:37px 0 120px;border-top:1px solid var(--about-line);display:flex;justify-content:space-between;align-items:center;gap:24px;color:var(--about-ink)}.about-social-footer>p{font-size:14px;letter-spacing:.2px;color:var(--about-copy);margin:0}.about-social-footer .social-links a{border:1px solid var(--about-line);background:var(--about-surface);color:var(--about-ink)}
+@keyframes fairy-glimmer{from{opacity:.72}to{opacity:1}}
+@media(max-width:700px){.skill-room.polaroid-room{width:96vw;padding:15px 12px 22px;max-height:91svh}.polaroid-print{padding:11px 11px 29px}.room-memory{height:170px}.polaroid-copy{padding:26px 12px 0}.polaroid-room h2{font-size:32px}.polaroid-room .room-lead{font-size:19px}.polaroid-room .room-close{top:35px;right:31px;width:34px;height:34px;font-size:23px}.polaroid-print:before{left:29px;width:11px;height:32px}.polaroid-print:after{right:29px;width:11px;height:32px}.memory-caption{font-size:14px;left:13px;bottom:11px}.about-social-footer{margin:0 7%;padding-bottom:115px;align-items:flex-start;flex-direction:column;gap:19px}}
+@media(prefers-reduced-motion:reduce){.fairy-lights ellipse{animation:none}}

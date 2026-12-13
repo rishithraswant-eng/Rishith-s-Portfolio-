@@ -13,6 +13,13 @@ const stacks=[
 ];
 
 const about=document.querySelector('#about');
+const roomScenes={
+  ai:'<g stroke="#bed1bf" stroke-width="1.5"><path d="M160 90 270 55 340 130 450 65 535 145 640 90M160 90 230 195 340 130 420 220 535 145 600 235M270 55 230 195M450 65 420 220M640 90 600 235M230 195 420 220 600 235"/>'+[[160,90],[270,55],[340,130],[450,65],[535,145],[640,90],[230,195],[420,220],[600,235]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===2?24:10}" fill="${i===2?'#d7dfbf':'#7e9d93'}"/>`).join('')+'</g>',
+  development:'<g stroke="#c2d3d5" stroke-width="1.5"><rect x="180" y="45" width="430" height="210" rx="12" fill="#1c3037"/><path d="M180 80h430M207 63h2m12 0h2m12 0h2M215 110h70m-70 25h125m-125 25h90m-90 25h155m-155 25h110"/><path d="m462 115-35 32 35 32m65-64 35 32-35 32m-22-80-30 105" stroke="#ddc591" stroke-width="3"/></g>',
+  design:'<g stroke="#d7dbca" stroke-width="1.5"><rect x="170" y="62" width="315" height="185" rx="8" fill="#57766c"/><rect x="354" y="40" width="245" height="178" rx="8" fill="#b6bfa2"/><path d="M190 86h90M190 111h220M190 131h140M190 153h200"/><circle cx="474" cy="120" r="47" fill="#d7c493" stroke="none"/><path d="M305 237C350 95 540 273 619 81" stroke="#efe5c8" stroke-width="3"/><rect x="300" y="232" width="10" height="10"/><rect x="614" y="76" width="10" height="10"/></g>',
+  hardware:'<g stroke="#bdc9b8" stroke-width="2"><rect x="312" y="65" width="160" height="160" rx="12" fill="#324b43"/><rect x="346" y="99" width="92" height="92" rx="5"/><path d="M312 95h-95V55M312 125H170M312 155H215v90M312 185H140M472 95h110V55M472 125h155M472 155h100v90M472 185h170M342 65V30m35 35V20m35 45V30m35 35V20M342 225v40m35-40v50m35-50v40m35-40v50"/>'+[[170,125],[140,185],[627,125],[642,185],[217,55],[582,55],[215,245],[572,245]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="#dfc58f"/>`).join('')+'</g>',
+  finance:'<g stroke="#c4cabb" stroke-width="1.5"><path d="m190 235 200 42 230-58-200-42Z" fill="#344d45"/><path d="M255 215v-72l53-12v95m47 10V106l53-12v153m47-11V65l53-12v172m47-11V32l35-8v181" fill="#91a394"/><path d="M210 142 328 93 435 115 573 39" stroke="#e2c48c" stroke-width="3"/><circle cx="210" cy="142" r="5" fill="#e2c48c"/><circle cx="328" cy="93" r="5" fill="#e2c48c"/><circle cx="435" cy="115" r="5" fill="#e2c48c"/><circle cx="573" cy="39" r="5" fill="#e2c48c"/></g>'
+};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const gallery=document.querySelector('#door-gallery');
 const dialog=document.querySelector('#skill-room');
@@ -23,6 +30,7 @@ gallery.addEventListener('click',event=>{
   const button=event.target.closest('[data-room]');if(!button||openedDoor)return;
   const room=rooms.find(r=>r.id===button.dataset.room);openedDoor=button;button.classList.add('is-open');button.setAttribute('aria-expanded','true');
   document.querySelector('#room-category').textContent=room.name;
+  document.querySelector('#room-scene').innerHTML=`<svg viewBox="0 0 800 300" fill="none" aria-hidden="true">${roomScenes[room.id]}</svg>`;
   document.querySelector('#room-title').textContent=room.title;
   document.querySelector('#room-lead').textContent=room.lead;
   document.querySelector('#room-body').innerHTML=room.paragraphs.map(p=>`<p>${p}</p>`).join('');
