@@ -33,8 +33,12 @@ export class WaterSurface {
         float core=exp(-pow(channelA*92.,2.))*bankLeft+exp(-pow(channelB*82.,2.))*bankRight;
         float halo=exp(-pow(channelA*19.,2.))*bankLeft+exp(-pow(channelB*17.,2.))*bankRight;
         float shimmer=.86+.14*sin(time*.32+q.x*5.);
-        nightColor+=vec3(.07,.43,.43)*(halo*.16+core*.24)*shimmer;
-        nightColor+=vec3(.24,.57,.64)*light*halo*.65;
+        float upperBank=exp(-pow((uv.x-.13)*9.,2.)-pow((uv.y-.73)*4.8,2.));
+        float lowerBank=exp(-pow((uv.x-.17)*6.,2.)-pow((uv.y-.13)*10.,2.));
+        float goldenLight=(halo*.15+core*.20*(.2+light*4.)+(upperBank+lowerBank)*.18)*shimmer;
+        // Warm submerged lamps: amber cores and soft gold on the nearby stones.
+        nightColor+=vec3(1.,.57,.16)*goldenLight;
+        nightColor+=vec3(1.,.76,.36)*light*(halo+upperBank)*1.15;
         color=mix(dayColor,nightColor,night);
         gl_FragColor=vec4(color,1.);
       }`;
