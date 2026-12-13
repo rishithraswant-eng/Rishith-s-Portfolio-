@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
 
 // Exercise the actual animation module against a small DOM/canvas harness.
 // Visual rendering and WebGL compilation are checked separately in the browser.
@@ -28,5 +27,10 @@ api.setPaused(true);api.render(0);
 const html=fs.readFileSync(new URL('./dist/index.html',import.meta.url),'utf8');for(const removed of ['worm-cursor','hero-actions','pond-note','axo-marker','sound-toggle','explore-top','pond-controls','pond-footer','return-button'])assert.ok(!html.includes(removed),`${removed} removed from the page`);
 console.log('Passed: creature counts, koi pursuit, attached axolotl limbs, finite spines, jellyfish avoidance, bounded ripples, paused rendering and requested UI removals.');
 const credits=JSON.parse(fs.readFileSync(new URL('./dist/assets/audio/credits.json',import.meta.url),'utf8'));
-for(const [name,asset] of Object.entries(credits.files)){const data=fs.readFileSync(new URL(`./dist/assets/audio/${name}`,import.meta.url));assert.equal(createHash('sha1').update(data).digest('hex'),asset.sha1,`Official Minecraft sample ${name} matches its asset index`);assert.equal(data.subarray(0,4).toString(),'OggS');}
-console.log('Passed: all five Minecraft sound assets match official checksums and Ogg headers.');
+assert.equal(credits.external_audio_assets.length,0);
+const audioSource=fs.readFileSync(new URL('./dist/audio.js',import.meta.url),'utf8');
+assert.ok(!audioSource.includes('fetch('),'Audio uses no third-party recordings');
+assert.ok(!fs.readdirSync(new URL('./dist/assets/audio/',import.meta.url)).some(name=>name.endsWith('.ogg')),'Retired Minecraft audio is not packaged');
+assert.ok(!html.includes('name-period'),'Name has no decorative full stop');
+assert.ok(html.includes('class="pond-corner-line"'),'Corner line is present');
+console.log('Passed: no external audio recordings, no retired samples, and updated heading structure.');

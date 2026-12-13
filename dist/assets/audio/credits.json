@@ -1,13 +1,8 @@
 {
-  "source": "Minecraft Java Edition 1.21.5 asset index, distributed by Mojang",
-  "asset_server": "https://resources.download.minecraft.net",
-  "attribution": "Minecraft sound effects are the work of their original creators, Mojang Studios and Microsoft. This portfolio is not affiliated with or endorsed by Minecraft.",
-  "music": "Original generative ambient melody composed in code for this portfolio; no Minecraft soundtrack recording is included.",
-  "files": {
-    "water.ogg": {"original":"minecraft/sounds/liquid/water.ogg","sha1":"e75c6077b1bfa4a791d62d9951d6e8891757ad1c"},
-    "underwater.ogg": {"original":"minecraft/sounds/ambient/underwater/underwater_ambience.ogg","sha1":"2619f8780101e7ed90979adae6e88e39a0222c29"},
-    "swim1.ogg": {"original":"minecraft/sounds/liquid/swim1.ogg","sha1":"547abbf1fa7de9dee7f2d78c3a55c1d15a4614ab"},
-    "swim2.ogg": {"original":"minecraft/sounds/liquid/swim2.ogg","sha1":"b054ede6e4d3fc188301b15dc0053f01d36ee38e"},
-    "bubbles.ogg": {"original":"minecraft/sounds/ambient/underwater/additions/bubbles1.ogg","sha1":"42d408bcaf1eedb56d67ecb1830c1bca972945bb"}
-  }
+  "source": "Original procedural audio created for the Rishith Raswant portfolio",
+  "implementation": "dist/audio.js",
+  "music": "Original slow felt-piano figures, sustained harmonies, and synthesized reverberation. No Minecraft compositions or recordings are used.",
+  "water": "Synthesized filtered noise and oscillator-based droplets. No downloaded sound effects are used.",
+  "external_audio_assets": [],
+  "references_checked": ["https://www.minecraft.net/en-us/usage-guidelines", "https://pixabay.com/service/license-summary/", "https://pixabay.com/service/faq/"]
 }
