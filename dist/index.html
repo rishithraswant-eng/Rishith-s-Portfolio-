@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#164d4b">
+  <meta name="description" content="Step into Rishith Raswant’s living pond. An interactive portfolio where imagination comes to life.">
+  <title>Rishith Raswant — Imagination, alive.</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#intro">Skip to introduction</a>
+  <main id="pond" aria-label="Rishith Raswant’s interactive living pond">
+    <div class="pond-bed" aria-hidden="true"></div>
+    <canvas id="water" aria-hidden="true"></canvas>
+    <canvas id="creatures" aria-hidden="true"></canvas>
+    <div class="pond-light" aria-hidden="true"></div>
+    <div class="film-grain" aria-hidden="true"></div>
+
+    <header class="site-header entrance">
+      <a class="identity" href="./" aria-label="Rishith Raswant home"><span class="monogram">r<span>.</span></span><span class="identity-name">RISHITH<br>RASWANT</span></a>
+      <nav class="glass nav-shell" aria-label="Main navigation">
+        <button class="nav-item active" data-action="home"><span class="nav-dot"></span>The pond</button>
+        <button class="nav-item" data-dialog="inhabitants">Inhabitants</button>
+        <button class="nav-item" data-dialog="story">A little context</button>
+      </nav>
+      <button class="glass header-cta" id="explore-top" data-action="explore"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3c3 4.2 6.5 7.4 6.5 11.1a6.5 6.5 0 0 1-13 0C5.5 10.4 9 7.2 12 3Z" stroke="currentColor" stroke-width="1.4"/><path d="M9 15a3 3 0 0 0 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Take a breath</span></button>
+    </header>
+
+    <section class="hero" id="intro" aria-labelledby="hero-title">
+      <div class="hero-eyebrow entrance"><span class="tiny-spark">✳</span> A SMALL CORNER OF MY IMAGINATION</div>
+      <h1 id="hero-title" aria-label="HI, I AM RISHITH RASWANT"><span class="greeting entrance">HI, I AM</span><span class="name-line entrance">RISHITH</span><span class="name-line surname entrance">RASWANT<span class="name-period">.</span></span></h1>
+      <p class="tagline entrance">I Make imagination <em>come to life</em></p>
+      <div class="hero-actions entrance"><button class="glass primary-button" data-action="explore"><span class="button-orbit" aria-hidden="true">◌</span>Step into my world</button><button class="text-button" data-dialog="inhabitants">Meet the little locals <span aria-hidden="true">+</span></button></div>
+    </section>
+
+    <aside class="glass pond-note entrance" aria-label="Pond interaction hint"><span class="note-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M7 23c8-15 13 9 23-7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m27 10 5 5-1 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><div><strong>A little curiosity goes a long way.</strong><span id="interaction-hint">Move slowly. The koi will find you.</span></div></aside>
+
+    <div class="species-marker glass entrance" id="axo-marker"><span class="marker-dot"></span><span>One very curious axolotl</span></div>
+
+    <footer class="pond-footer entrance">
+      <div class="footer-caption"><span class="living-dot"></span><span>IMAGINATION IS A LIVING THING.</span></div>
+      <div class="glass pond-controls" role="group" aria-label="Pond controls">
+        <button id="sound-toggle" aria-label="Turn pond sounds on" aria-pressed="false" title="Pond sounds"><svg class="sound-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m11 5-5 4H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path class="sound-slash" d="m16 10 4 4m0-4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span id="sound-label">Sound off</span></button>
+        <span class="control-divider"></span>
+        <button id="motion-toggle" aria-label="Pause pond animation" aria-pressed="false" title="Pause animation"><svg id="motion-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <span class="control-divider"></span>
+        <button id="info-toggle" data-dialog="guide" aria-label="How to explore the pond" title="Pond guide"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5m0-8v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="footer-signature">Dreamed by Rishith. <span>Brought to life.</span></div>
+    </footer>
+    <button class="glass return-button" id="return-button" data-action="explore" hidden>Back to the introduction</button>
+    <div id="worm-cursor" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="worm-color" x2="0" y2="1"><stop stop-color="#ffe1c1"/><stop offset="1" stop-color="#d38573"/></linearGradient></defs><path id="worm-path" d="M12 9C30 8 9 25 24 25s8 11 4 11" fill="none" stroke="#613f32" stroke-opacity=".22" stroke-width="7" stroke-linecap="round"/><path d="M12 9C30 8 9 25 24 25s8 11 4 11" fill="none" stroke="url(#worm-color)" stroke-width="5" stroke-linecap="round"/></svg></div>
+    <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <dialog id="pond-dialog" class="glass pond-dialog" aria-labelledby="dialog-title">
+    <button class="dialog-close" aria-label="Close dialog"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    <div id="dialog-content"></div>
+  </dialog>
+  <script type="module" src="./pond.js"></script>
+</body>
+</html>

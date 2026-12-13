@@ -1,0 +1,24 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+// Exercise the actual animation module against a small DOM/canvas harness.
+// Visual rendering and WebGL compilation are checked separately in the browser.
+const gradient={addColorStop(){}};
+const context=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient},{get:(o,k)=>k in o?o[k]:()=>{}});
+const elements=new Map();
+function element(){return {style:{},dataset:{},hidden:false,inert:false,open:false,className:'',textContent:'',innerHTML:'',classList:{add(){},remove(){},toggle(){}},getContext:()=>context,getBoundingClientRect:()=>({width:1280,height:800}),addEventListener(){},setAttribute(){},focus(){},showModal(){this.open=true;},close(){this.open=false;}};}
+const sandbox={console,Math,Float32Array,Image:class{},Path2D:class{moveTo(){}bezierCurveTo(){}quadraticCurveTo(){}},innerWidth:1280,innerHeight:800,devicePixelRatio:1,matchMedia:q=>({matches:!q.includes('reduced'),addEventListener(){}}),requestAnimationFrame(){},addEventListener(){},setTimeout:()=>1,clearTimeout(){},window:{},document:{hidden:false,body:element(),querySelector:s=>{if(!elements.has(s))elements.set(s,element());return elements.get(s);},querySelectorAll:()=>[],createElement:()=>element(),addEventListener(){}},WaterSurface:class{resize(){}ripple(){}render(){}}};
+vm.createContext(sandbox);
+const source=fs.readFileSync(new URL('./dist/pond.js',import.meta.url),'utf8').replace(/^import .*?;\s*/,'');
+vm.runInContext(source,sandbox);
+const api=vm.runInContext('({fish,jellies,mouse,addRipple,ripples,setExploring,setPaused,render})',sandbox);
+assert.equal(api.fish.length,5,'Five koi must be present');
+api.mouse.x=640;api.mouse.y=400;api.mouse.active=true;
+for(let step=0;step<3600;step++){const t=step/60;for(const f of api.fish)f.update(1/60,t);}
+for(const f of api.fish){assert.ok(Number.isFinite(f.x)&&Number.isFinite(f.y),'Koi positions stay finite');assert.ok(Math.hypot(f.x-640,f.y-400)<240,'Koi pursue the pointer rather than fleeing');for(const b of f.bones)assert.ok(Number.isFinite(b.x)&&Number.isFinite(b.y),'Flexible spine remains finite');}
+const j=api.jellies[0];j.x=680;j.y=400;j.vx=0;j.vy=0;for(let i=0;i<60;i++)j.update(1/60,i/60);assert.ok(j.x>690,'Jellyfish moves away from a nearby pointer');
+for(let i=0;i<30;i++)api.addRipple(200,300);assert.equal(api.ripples.length,20,'Ripple queue has a bounded size');
+api.setExploring(true);assert.equal(elements.get('.hero').inert,true);assert.equal(elements.get('#return-button').hidden,false);api.setExploring(false);assert.equal(elements.get('.hero').inert,false);assert.equal(elements.get('#return-button').hidden,true);
+api.setPaused(true);api.render(0);
+console.log('Passed: koi pursuit, finite flexible spines, jellyfish avoidance, bounded ripples, exploration return, paused rendering.');
