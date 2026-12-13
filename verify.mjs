@@ -40,3 +40,13 @@ api.setView('work',false);assert.equal(elements.get('#work').hidden,false);asser
 api.setView('pond',false);assert.equal(elements.get('.hero').hidden,false);assert.equal(elements.get('#work').hidden,true);
 api.setTheme(true);assert.equal(sandbox.document.documentElement.dataset.theme,'dark');api.setTheme(false);assert.equal(sandbox.document.documentElement.dataset.theme,'light');
 console.log('Passed: working section navigation, return home, and light/dark state.');
+
+// Route changes must silence the audio context, while preserving the visitor's music choice.
+const music=vm.runInContext('audio',sandbox);let audioState='running';
+music.started=true;music.enabled=true;
+music.setEnabled=value=>{music.enabled=value;};
+music.context={resume(){audioState='running';return Promise.resolve();},suspend(){audioState='suspended';return Promise.resolve();}};
+for(const view of ['about','work','journey']){api.setView(view,false);assert.equal(music.enabled,false);assert.equal(audioState,'suspended');assert.equal(elements.get('#ambient-toggle').hidden,true);}
+api.setView('pond',false);assert.equal(music.enabled,true);assert.equal(audioState,'running');assert.equal(elements.get('#ambient-toggle').hidden,false);
+vm.runInContext('musicWanted=false',sandbox);api.setView('about',false);api.setView('pond',false);assert.equal(music.enabled,false);assert.equal(audioState,'suspended');
+console.log('Passed: audio and music control stay on the pond; returning Home preserves mute preference.');

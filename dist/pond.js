@@ -7,7 +7,7 @@ const canvas=document.querySelector('#creatures'),ctx=canvas.getContext('2d',{al
 
 const pond=document.querySelector('#pond'),water=new WaterSurface(document.querySelector('#water'));
 
-let darkMode=document.documentElement.dataset.theme==='dark',activeView='pond',portrait=null;
+let darkMode=document.documentElement.dataset.theme==='dark',activeView='pond',portrait=null,syncPondAudio=()=>{};
 
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -240,7 +240,7 @@ pond.addEventListener('pointerdown',e=>{if(activeView!=='pond'||e.target.closest
 let toastTimer;function showToast(message){const t=document.querySelector('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500);}
 
 const views=['about','work','journey'];
-function setView(name,focus=true){activeView=views.includes(name)?name:'pond';mouse.active=false;document.querySelector('.hero').hidden=activeView!=='pond';for(const view of views){const panel=document.querySelector('#'+view);panel.hidden=view!==activeView;if(view===activeView&&focus)panel.focus({preventScroll:true});}document.querySelectorAll('[data-view]').forEach(link=>{const current=link.dataset.view===activeView;link.classList.toggle('active',current);if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});document.title=activeView==='pond'?'Rishith Raswant - Imagination, alive.':({about:'About me',work:'Work',journey:'Journey'}[activeView]+' - Rishith Raswant');pond.classList.toggle('view-open',activeView!=='pond');pond.classList.toggle('about-open',activeView==='about');portrait?.setActive(activeView==='about');}
+function setView(name,focus=true){activeView=views.includes(name)?name:'pond';mouse.active=false;document.querySelector('.hero').hidden=activeView!=='pond';for(const view of views){const panel=document.querySelector('#'+view);panel.hidden=view!==activeView;if(view===activeView&&focus)panel.focus({preventScroll:true});}document.querySelectorAll('[data-view]').forEach(link=>{const current=link.dataset.view===activeView;link.classList.toggle('active',current);if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});document.title=activeView==='pond'?'Rishith Raswant - Imagination, alive.':({about:'About me',work:'Work',journey:'Journey'}[activeView]+' - Rishith Raswant');pond.classList.toggle('view-open',activeView!=='pond');pond.classList.toggle('about-open',activeView==='about');portrait?.setActive(activeView==='about');syncPondAudio();}
 addEventListener('hashchange',()=>setView(location.hash.slice(1)));
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&activeView!=='pond')location.hash='pond';});
 setView(location.hash.slice(1),false);
@@ -254,20 +254,31 @@ function setPaused(value){paused=value;if(value)mouse.active=false;}
 reducedMotion.addEventListener('change',e=>setPaused(e.matches));
 
 const audio=new PondAudio();
-
 const ambientButton=document.querySelector('#ambient-toggle');
-
+let musicWanted=true;
 function syncAmbient(){ambientButton.classList.toggle('is-muted',!audio.enabled);ambientButton.setAttribute('aria-pressed',String(!audio.enabled));ambientButton.setAttribute('aria-label',audio.enabled?'Mute pond ambience':'Unmute pond ambience');ambientButton.title=audio.enabled?'Mute pond ambience':'Unmute pond ambience';}
-
-async function startAmbience(e){if(audio.started||e.target.closest?.('#ambient-toggle'))return;try{if(await audio.start()){syncAmbient();document.removeEventListener('pointerdown',startAmbience);document.removeEventListener('keydown',startAmbience);}}catch{/* Retry on the next genuine interaction if a browser blocks audio. */}}
-
+syncPondAudio=()=>{
+  const inPond=activeView==='pond';
+  ambientButton.hidden=!inPond;
+  if(audio.started){
+    const playing=inPond&&musicWanted&&!document.hidden;
+    audio.setEnabled(playing);
+    if(audio.context){const operation=playing?audio.context.resume():audio.context.suspend();operation?.catch(()=>{});}
+  }
+  syncAmbient();
+};
+syncPondAudio();
+async function startAmbience(e){
+  if(activeView!=='pond'||audio.started||e.target.closest?.('#ambient-toggle'))return;
+  try{if(await audio.start()){syncPondAudio();document.removeEventListener('pointerdown',startAmbience);document.removeEventListener('keydown',startAmbience);}}catch{/* Retry on the next genuine interaction if a browser blocks audio. */}
+}
 document.addEventListener('pointerdown',startAmbience);
-
 document.addEventListener('keydown',startAmbience);
-
-ambientButton.addEventListener('click',async()=>{try{await audio.toggle();syncAmbient();}catch{showToast('Pond audio isn’t available in this browser.');}});
-
-document.addEventListener('visibilitychange',()=>{if(audio.context){if(document.hidden)audio.context.suspend();else if(audio.enabled)audio.context.resume().catch(()=>{});}});
+ambientButton.addEventListener('click',async()=>{
+  if(activeView!=='pond')return;
+  try{musicWanted=await audio.toggle();syncPondAudio();}catch{showToast('Pond audio isn’t available in this browser.');}
+});
+document.addEventListener('visibilitychange',()=>syncPondAudio());
 
 portrait=new PortraitParticles(document.querySelector('.portrait-stage'));
 portrait.setActive(activeView==='about');
