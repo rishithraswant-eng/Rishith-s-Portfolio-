@@ -25,6 +25,16 @@ export class WaterSurface {
         float moonPool=exp(-length((uv-vec2(.74,.82))*vec2(2.2,3.7))*3.);
         nightColor+=vec3(.11,.22,.37)*moonPool;
         nightColor+=vec3(.3,.67,1.)*(light*.6+ripple*.68+rays*.7);
+        // Submerged light follows two narrow channels near the planted banks.
+        float bankLeft=1.-smoothstep(.25,.57,uv.x);
+        float bankRight=smoothstep(.55,.88,uv.x);
+        float channelA=uv.y-(.12+.21*uv.x+.018*sin(uv.x*20.+time*.08));
+        float channelB=uv.y-(.77-.34*(1.-uv.x)+.025*sin(uv.x*15.));
+        float core=exp(-pow(channelA*92.,2.))*bankLeft+exp(-pow(channelB*82.,2.))*bankRight;
+        float halo=exp(-pow(channelA*19.,2.))*bankLeft+exp(-pow(channelB*17.,2.))*bankRight;
+        float shimmer=.86+.14*sin(time*.32+q.x*5.);
+        nightColor+=vec3(.07,.43,.43)*(halo*.16+core*.24)*shimmer;
+        nightColor+=vec3(.24,.57,.64)*light*halo*.65;
         color=mix(dayColor,nightColor,night);
         gl_FragColor=vec4(color,1.);
       }`;

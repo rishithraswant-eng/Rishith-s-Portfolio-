@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./about.css">
 </head>
 <body>
   <a class="skip-link" href="#intro">Skip to introduction</a>
@@ -41,6 +42,7 @@
 
     <section class="about-landing" id="about" hidden aria-labelledby="about-title" tabindex="-1">
       <div class="about-atmosphere" aria-hidden="true"></div>
+      <div class="about-introduction" id="about-introduction" data-chapter>
       <div class="about-portrait-column">
         <button class="portrait-stage" aria-label="Scatter and reform Rishith's portrait" title="Move across the portrait, or click to scatter it">
           <img class="portrait-fallback" src="./assets/rishith-cutout.png" alt="Rishith Raswant, wearing a black shirt and looking to the right">
@@ -53,7 +55,24 @@
         <p class="about-description">Rather than staying in a single lane, I combine AI/ML <span class="about-aside">(LLMs, RAG, neural networks)</span> and full-stack development with UI/UX, graphic, and motion design.</p>
         <p class="about-description">Whether I’m architecting a decentralized blockchain workflow, configuring network protocols, prototyping hardware on Arduino, or analyzing finance and market systems, I focus on turning complex ideas into <em>sharp, functional products.</em></p>
       </div>
+      </div>
+      <section class="about-chapter skill-chapter" id="about-skills" data-chapter aria-labelledby="skills-title">
+        <div class="chapter-heading"><div><p class="chapter-label">SKILL ROOMS</p><h2 id="skills-title">A few different<br>ways of thinking.</h2></div><p>Five disciplines. Five open doors.<br>Step inside one to read a little more.</p></div>
+        <div class="door-gallery" id="door-gallery"></div>
+        <p class="gallery-footnote">Each room is a different part of how I build.</p>
+      </section>
+      <section class="about-chapter stack-chapter" id="about-stack" data-chapter aria-labelledby="stack-title">
+        <div class="chapter-heading"><div><p class="chapter-label">MY WORKBENCH</p><h2 id="stack-title">The tools behind<br>the ideas.</h2></div><p>Organised by what they help me do.<br>Select a bench to explore the connection.</p></div>
+        <div class="stack-workbench" id="stack-workbench"></div>
+        <p class="stack-explanation" id="stack-explanation" aria-live="polite"></p>
+      </section>
+      <nav class="about-chapters glass" aria-label="About chapters"><button class="is-current" data-chapter-target="about-introduction" aria-current="step">Introduction</button><button data-chapter-target="about-skills">Skill rooms</button><button data-chapter-target="about-stack">Tech stack</button></nav>
     </section>
+
+    <dialog class="skill-room" id="skill-room" aria-labelledby="room-title" aria-describedby="room-lead">
+      <button class="room-close" id="room-close" aria-label="Close skill room">×</button>
+      <article><p class="room-category" id="room-category"></p><h2 id="room-title"></h2><p class="room-lead" id="room-lead"></p><div class="room-body" id="room-body"></div><div class="room-skillset"><h3>Inside this room</h3><p id="room-skills"></p></div></article>
+    </dialog>
 
     <section class="portfolio-view glass" id="work" hidden aria-labelledby="work-title" tabindex="-1">
       <a class="back-to-pond" href="#pond"><span aria-hidden="true">×</span> Back to the pond</a>
@@ -78,5 +97,6 @@
   </main>
 
   <script type="module" src="./pond.js"></script>
+  <script type="module" src="./about.js"></script>
 </body>
 </html>

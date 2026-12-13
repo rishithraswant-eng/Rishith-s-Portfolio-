@@ -36,3 +36,7 @@ Use the sun/moon switch to change between the sunlit botanical pond and a moonli
 The About section pairs the supplied biography with a transparent subject cutout. `dist/portrait.js` samples only visible subject pixels into a WebGL particle portrait: move over it to scatter locally, or click/tap to disperse the silhouette. Particles return to their source positions. Rendering stops outside About; reduced-motion preferences disable dispersal, and a static cutout remains available without WebGL. Light and dark palettes share the site theme switch. Portrait generation provenance is recorded in `portrait-provenance.json`.
 
 The portrait is rendered as a monochrome grey particle cloud with a drifting edge haze. The original cutout supplies the silhouette and tonal detail; no background is sampled. Theme-aware grey shading keeps the cloud visible against both backgrounds.
+
+## About chapters and skill rooms
+
+About scrolls through the portrait introduction, five arched skill doors, and a three-bench technical stack. Each door has a native dialog article with its own skill list, hinged opening, Escape dismissal and focus return. The chapter navigator scrolls within About; it does not leave the route or start pond audio. The workbench groups all supplied tools by use. Reduced motion skips the door transition and smooth scrolling. The portrait renderer sleeps while its introduction is outside the scroll viewport. The dark palette uses graphite surfaces and restrained sage accents; the night pond has two softly lit channels near the planted banks.

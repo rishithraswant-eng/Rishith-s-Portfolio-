@@ -1,7 +1,7 @@
 // The alpha channel of the cutout defines the particle silhouette. No background pixels are sampled.
 export class PortraitParticles {
   constructor(stage){
-    this.stage=stage;this.canvas=stage.querySelector('canvas');this.image=stage.querySelector('img');this.active=false;this.ready=false;this.frame=0;this.strength=0;this.hover=false;this.burst=0;this.pointer={x:-1000,y:-1000};this.clock=0;this.last=0;this.reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    this.stage=stage;this.canvas=stage.querySelector('canvas');this.image=stage.querySelector('img');this.active=false;this.routeActive=false;this.visible=true;this.ready=false;this.frame=0;this.strength=0;this.hover=false;this.burst=0;this.pointer={x:-1000,y:-1000};this.clock=0;this.last=0;this.reduced=matchMedia('(prefers-reduced-motion: reduce)');
     this.gl=this.canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,powerPreference:'low-power'});
     if(!this.gl)return;
     const gl=this.gl;
@@ -33,6 +33,7 @@ export class PortraitParticles {
     this.locations={};for(const name of ['resolution','pointer','activity','burst','time','size','pixelRatio','night','motion'])this.locations[name]=gl.getUniformLocation(this.program,name);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     this.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.ready=false;this.stage.classList.remove('particles-ready');cancelAnimationFrame(this.frame);});
+    stage.addEventListener('portraitvisibility',e=>{this.visible=e.detail;this.setActive(this.routeActive);});
     stage.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=stage.getBoundingClientRect();this.pointer={x:e.clientX-r.left,y:e.clientY-r.top};this.hover=true;});
     stage.addEventListener('pointerleave',()=>{this.hover=false;});
     stage.addEventListener('click',()=>{if(this.reduced.matches)return;this.burst=1;this.hover=false;});
@@ -40,7 +41,7 @@ export class PortraitParticles {
     this.observer=new ResizeObserver(()=>{if(this.active)this.resize();});this.observer.observe(stage);
     if(this.image.complete&&this.image.naturalWidth)this.prepare();else this.image.addEventListener('load',()=>this.prepare(),{once:true});
   }
-  setActive(active){this.active=active;if(!this.gl)return;if(active){this.resize();if(this.ready&&!this.frame){this.last=performance.now();this.frame=requestAnimationFrame(t=>this.tick(t));}}else{cancelAnimationFrame(this.frame);this.frame=0;this.hover=false;this.strength=0;this.burst=0;}}
+  setActive(active){this.routeActive=active;this.active=active&&this.visible;if(!this.gl)return;if(this.active){this.resize();if(this.ready&&!this.frame){this.last=performance.now();this.frame=requestAnimationFrame(t=>this.tick(t));}}else{cancelAnimationFrame(this.frame);this.frame=0;this.hover=false;this.strength=0;this.burst=0;}}
   prepare(){this.loaded=true;if(this.active)this.resize();}
   resize(){
     if(!this.loaded||!this.gl)return;const r=this.stage.getBoundingClientRect();if(r.width<1||r.height<1)return;
