@@ -76,17 +76,8 @@
       <article class="polaroid-print"><div class="room-memory" aria-hidden="true"><div id="room-scene"></div><svg class="fairy-lights" viewBox="0 0 640 85" fill="none"><path d="M-10 8Q150 95 320 25Q490 95 650 8" stroke="#574f3c" stroke-width="1.3"/><g fill="#ffe6ab" stroke="#d4af6e" stroke-width="1"><ellipse cx="32" cy="31" rx="4" ry="7"/><ellipse cx="85" cy="49" rx="4" ry="7"/><ellipse cx="140" cy="57" rx="4" ry="7"/><ellipse cx="196" cy="56" rx="4" ry="7"/><ellipse cx="252" cy="45" rx="4" ry="7"/><ellipse cx="320" cy="31" rx="4" ry="7"/><ellipse cx="388" cy="45" rx="4" ry="7"/><ellipse cx="444" cy="56" rx="4" ry="7"/><ellipse cx="500" cy="57" rx="4" ry="7"/><ellipse cx="555" cy="49" rx="4" ry="7"/><ellipse cx="608" cy="31" rx="4" ry="7"/></g></svg><span class="memory-caption">Notes from this room</span></div><div class="polaroid-copy"><p class="room-category" id="room-category"></p><h2 id="room-title"></h2><p class="room-lead" id="room-lead"></p><div class="room-body" id="room-body"></div><div class="room-skillset"><h3>Inside this room</h3><p id="room-skills"></p></div></div></article>
     </dialog>
 
-    <section class="cave-work" id="work" hidden aria-labelledby="work-title" tabindex="-1">
-      <div class="cave-track"><div class="cave-stage">
-        <div class="cave-environment" aria-hidden="true"></div><div id="cave-renderer" aria-hidden="true"></div><div class="cave-vignette" aria-hidden="true"></div>
-        <div class="cave-intro"><p>SELECTED WORK / RISHITH RASWANT</p><h2 id="work-title">Beneath the<br><span>surface.</span></h2><p>A collection of ideas, built into something real.</p></div>
-        <div class="cave-context"><p><span id="cave-current-count">01 / 13</span> — SELECTED PROJECT</p><h3 id="cave-current-name">Learn Skit</h3><p>Open a frame. Discover what went into it.</p></div>
-        <p class="cave-load-note" id="cave-load-note">Opening the chamber…</p>
-        <div class="cave-enter-wrap"><button id="cave-enter" class="cave-enter">Enter the cave <span aria-hidden="true">↓</span></button><p class="cave-scroll-note" id="cave-scroll-note">Scroll to go deeper</p></div>
-        <nav id="cave-filmstrip" class="cave-filmstrip" aria-label="Project collection"></nav>
-        <div class="cave-toolbar"><span id="cave-position" class="cave-location">THE ENTRANCE</span><button id="cave-index-toggle" aria-expanded="false" aria-controls="cave-project-index">All 13 projects</button><button id="cave-restart">Return to entrance</button></div>
-      </div></div>
-      <aside class="cave-index" id="cave-project-index" hidden aria-labelledby="cave-index-title"><div class="cave-index-heading"><h3 id="cave-index-title">The collection</h3><button id="cave-index-close" aria-label="Close project collection">×</button></div><div class="cave-index-grid"></div></aside>
+    <section class="cave-work cave-integrated" id="work" hidden aria-label="Work — beneath the surface" tabindex="-1">
+      <iframe id="work-cave" title="Explore Rishith's project cave" data-src="./cave-preview.html?embedded=1" loading="lazy"></iframe>
     </section>
     <dialog id="project-case" class="project-case" aria-labelledby="case-title" aria-describedby="case-summary">
       <header class="case-controls"><span id="case-position">01 / 13</span><div><button id="case-previous">Previous project</button><button id="case-next">Next project</button><button id="case-close" aria-label="Close project case study">×</button></div></header>
