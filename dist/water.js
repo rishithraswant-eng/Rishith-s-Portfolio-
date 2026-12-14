@@ -6,6 +6,9 @@ export class WaterSurface {
     const vertex=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
     const fragment=`precision mediump float;
       uniform vec2 resolution;uniform float time;uniform vec3 waves[8];uniform sampler2D bed;uniform vec2 imageSize;uniform float night;
+      float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float softNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+vec2(1.,1.)),f.x),f.y);}
+      float driftField(vec2 p){float v=0.,a=.55;for(int i=0;i<4;i++){v+=softNoise(p)*a;p=mat2(1.6,1.2,-1.2,1.6)*p+1.7;a*=.45;}return v;}
       float caustic(vec2 uv,float t){
         vec2 p=mod(uv*5.5,6.283185)-250.;vec2 i=p;float c=1.;
         for(int n=0;n<4;n++){float tt=t*(1.-(3.5/float(n+1)));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));c+=1./max(.08,length(vec2(p.x/(sin(i.x+tt)/.008),p.y/(cos(i.y+tt)/.008))));}
@@ -21,24 +24,28 @@ export class WaterSurface {
         vec2 sampleUV=(uv-.5)*fit*.976+.5+refraction;
         vec3 color=texture2D(bed,sampleUV).rgb*.94;
         vec3 dayColor=color+vec3(.56,.88,.72)*(light*.35+ripple*.48+rays);
-        vec3 nightColor=vec3(.006,.016,.038)+color*vec3(.19,.34,.62);
+        vec3 nightColor=vec3(.004,.011,.025)+color*vec3(.23,.39,.58);
         float moonPool=exp(-length((uv-vec2(.74,.82))*vec2(2.2,3.7))*3.);
         nightColor+=vec3(.11,.22,.37)*moonPool;
-        nightColor+=vec3(.3,.67,1.)*(light*.6+ripple*.68+rays*.7);
-        // Submerged light follows two narrow channels near the planted banks.
-        float bankLeft=1.-smoothstep(.25,.57,uv.x);
-        float bankRight=smoothstep(.55,.88,uv.x);
-        float channelA=uv.y-(.12+.21*uv.x+.018*sin(uv.x*20.+time*.08));
-        float channelB=uv.y-(.77-.34*(1.-uv.x)+.025*sin(uv.x*15.));
-        float core=exp(-pow(channelA*92.,2.))*bankLeft+exp(-pow(channelB*82.,2.))*bankRight;
-        float halo=exp(-pow(channelA*19.,2.))*bankLeft+exp(-pow(channelB*17.,2.))*bankRight;
-        float shimmer=.86+.14*sin(time*.32+q.x*5.);
+        nightColor+=vec3(.3,.67,1.)*(light*.5+ripple*.68+rays*.5);
+        // Broad submerged illumination follows drifting fields, preserving the
+        // photographed stones and plants instead of drawing emissive outlines.
+        vec2 flow=vec2(driftField(q*2.1+time*.009),driftField(q*2.5+7.-time*.007));
+        float cyanPool=driftField(q*3.2+flow*1.2+vec2(time*.006,0.));
+        float violetPool=driftField(q*2.6-flow+vec2(11.,time*.005));
+        float clarity=.32+sqrt(max(0.,dot(color,vec3(.21,.71,.08))));
+        vec3 lagoon=mix(vec3(.035,.16,.95),vec3(.015,.90,.78),smoothstep(.3,.73,cyanPool));
+        lagoon=mix(lagoon,vec3(.50,.10,.90),smoothstep(.42,.73,violetPool)*.68);
+        float submerged=(.06+.85*smoothstep(.25,.76,cyanPool))*clarity;
+        nightColor+=color*lagoon*submerged;
+        nightColor+=color*vec3(.03,.17,.21)*light*2.;
+        float shimmer=.93+.07*sin(time*.22+q.x*4.);
         float upperBank=exp(-pow((uv.x-.13)*9.,2.)-pow((uv.y-.73)*4.8,2.));
         float lowerBank=exp(-pow((uv.x-.17)*6.,2.)-pow((uv.y-.13)*10.,2.));
-        float goldenLight=(halo*.15+core*.20*(.2+light*4.)+(upperBank+lowerBank)*.18)*shimmer;
+        float goldenLight=(upperBank+lowerBank)*.065*shimmer;
         // Warm submerged lamps: amber cores and soft gold on the nearby stones.
         nightColor+=vec3(1.,.57,.16)*goldenLight;
-        nightColor+=vec3(1.,.76,.36)*light*(halo+upperBank)*1.15;
+        nightColor+=vec3(1.,.76,.36)*light*upperBank*.5;
         color=mix(dayColor,nightColor,night);
         gl_FragColor=vec4(color,1.);
       }`;

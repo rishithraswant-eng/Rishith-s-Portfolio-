@@ -4,7 +4,7 @@
   "version": "1.1.0",
   "scripts": {
     "dev": "node server.mjs",
-    "check": "node --check dist/pond.js && node --check dist/water.js && node --check dist/audio.js && node --check dist/portrait.js && node --check dist/about.js && node --check dist/work.js && node --check dist/cave-scene.js && node --check dist/cave-preview.js && node --check dist/project-reader.js && node verify.mjs && node verify-work.mjs"
+    "check": "node --check dist/pond.js && node --check dist/water.js && node --check dist/audio.js && node --check dist/portrait.js && node --check dist/about.js && node --check dist/work.js && node --check dist/cave-scene.js && node --check dist/cave-bats.js && node --check dist/cave-preview.js && node --check dist/project-reader.js && node verify.mjs && node verify-work.mjs && node verify-bats.mjs"
   },
   "type": "module"
 }
