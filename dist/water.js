@@ -38,6 +38,11 @@ export class WaterSurface {
         lagoon=mix(lagoon,vec3(.50,.10,.90),smoothstep(.42,.73,violetPool)*.68);
         float submerged=(.06+.85*smoothstep(.25,.76,cyanPool))*clarity;
         nightColor+=color*lagoon*submerged;
+        float violetA=exp(-dot((uv-vec2(.22,.72))*vec2(2.7,3.2),(uv-vec2(.22,.72))*vec2(2.7,3.2)));
+        float violetB=exp(-dot((uv-vec2(.82,.24))*vec2(3.3,3.4),(uv-vec2(.82,.24))*vec2(3.3,3.4)));
+        float purpleLight=(violetA+violetB)*(.28+.65*driftField(q*4.3+flow+time*.006));
+        nightColor+=color*vec3(.58,.065,1.25)*purpleLight;
+        nightColor+=vec3(.07,.008,.12)*purpleLight*light*2.;
         nightColor+=color*vec3(.03,.17,.21)*light*2.;
         float shimmer=.93+.07*sin(time*.22+q.x*4.);
         float upperBank=exp(-pow((uv.x-.13)*9.,2.)-pow((uv.y-.73)*4.8,2.));

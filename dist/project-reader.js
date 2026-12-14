@@ -8,14 +8,14 @@ export async function openProject(value){
  lastOpener=document.activeElement;renderProject(i);
 }
 function renderProject(i){
-  if(!projects.length)return;activeCase=focusIndex(i);const p=projects[activeCase];
+  if(!projects.length)return;activeCase=focusIndex(i);const p=projects[activeCase];dialog.style.setProperty('--case-accent',({"learn-skit":"#b6a4fb","willio":"#ffa18e","signal-eve":"#85d4eb","aarthi-ai":"#c1db8a","procurelink":"#a0baff","phantasm-forensics":"#91d3e9","bilio":"#c3b0ff","crn":"#78ddd7","phantasm-cyber-deception":"#edbd7a","vit-mess":"#c1dc9d","incident-assistant":"#b8c4ff","glasswall":"#7bded9","skitly":"#efb0cf"}[p.slug]||"#9fd8e0"));
   document.querySelector('#case-category').textContent=p.category;
   document.querySelector('#case-title').textContent=p.title;
   document.querySelector('#case-summary').textContent=p.summary;
   const cover=document.querySelector('#case-cover');cover.src=p.poster;cover.alt=p.name+' project illustration';
   document.querySelector('#case-repo').href=p.repo;
   document.querySelector('#case-position').textContent=String(activeCase+1).padStart(2,'0')+' / '+String(projects.length);
-  document.querySelector('#case-stack').textContent=p.stack.join(' / ');
+  document.querySelector('#case-stack').innerHTML=p.stack.map(s=>'<span>'+escapeHtml(s)+'</span>').join('');
   document.querySelector('#case-milestone').hidden=!p.milestone;document.querySelector('#case-milestone').textContent=p.milestone||'';
   document.querySelector('#case-credit').textContent=p.credit||'';document.querySelector('#case-credit').hidden=!p.credit;
   document.querySelector('#case-body').innerHTML=p.sections.map((section,n)=>`<section><h3>${escapeHtml(section[0])}</h3>${section.slice(1).map(text=>`<p>${escapeHtml(text)}</p>`).join('')}</section>${n===2?`<figure><img src="${p.architecture}" alt="${escapeHtml(p.name)} source-grounded architecture" loading="lazy"><figcaption>Architecture illustration based on the project source. Schematic; no measured performance is implied.</figcaption></figure>`:''}`).join('');

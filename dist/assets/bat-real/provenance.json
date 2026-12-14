@@ -1,0 +1,27 @@
+[
+  {
+    "file": "bat-tevy.glb",
+    "source": "https://tevy.dev/models/bat/v1/lod0.glb",
+    "page": "https://tevy.dev/models/bat",
+    "publisher": "tevy.dev",
+    "license": "CC0-1.0",
+    "animations": [
+      "fly",
+      "hang"
+    ],
+    "limitations": "4,384 triangles, one rigged mesh. Modest-detail realistic anatomy, not photogrammetric or hyperreal. Requires MeshoptDecoder and KTX2/Basis support.",
+    "bytes": 461248,
+    "sha256": "dc1c018a06650a50c112fbd431b91ff6693d2169c1f701e2bf45fbdedd15e6c4"
+  },
+  {
+    "file": "bat-mint.glb",
+    "source": "https://mint.gg/free-3d-models/download/bat",
+    "page": "https://mint.gg/free-3d-models/bat",
+    "publisher": "Mint",
+    "license": "CC0-1.0",
+    "animations": [],
+    "limitations": "18,862 triangles; static, one mesh, no skeleton. Flight deformation must be authored. Three embedded textures.",
+    "bytes": 1634712,
+    "sha256": "6950a95792f371a23471fb9dc3737b215b8b9e75a9df2a26e3eb69898c6bc1db"
+  }
+]
