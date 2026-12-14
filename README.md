@@ -40,3 +40,7 @@ The portrait is rendered as a monochrome grey particle cloud with a drifting edg
 ## About chapters and skill rooms
 
 About scrolls through the portrait introduction, five arched skill doors, and a three-bench technical stack. Each door has a native dialog article with its own skill list, hinged opening, Escape dismissal and focus return. The chapter navigator scrolls within About; it does not leave the route or start pond audio. The workbench groups all supplied tools by use. Reduced motion skips the door transition and smooth scrolling. The portrait renderer sleeps while its introduction is outside the scroll viewport. The dark palette uses graphite surfaces and restrained sage accents; the night pond has two softly lit channels near the planted banks.
+
+## Work cave
+Work lazy-loads a local Three.js module and a cinematic cave plate. Scroll moves a perspective camera past 13 raycast project frames, water, dust and emerald geometry. The filmstrip and collection provide keyboard-friendly alternatives. Reduced motion and WebGL failure use a static collection. Rendering pauses off Work and while an article is open. Projects are sourced from dist/projects.json; source links and prototype boundaries are included in each case study. Run node verify-work.mjs for content and image-reference validation. Artwork provenance is in cave-asset-provenance.json; Three.js MIT license is in dist/vendor.
+

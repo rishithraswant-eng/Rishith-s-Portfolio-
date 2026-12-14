@@ -217,7 +217,7 @@ function drawAtmosphere(){for(const p of motes){const x=((p.x*W+Math.sin(time*.0
 
 function render(dt){ctx.clearRect(0,0,W,H);for(const j of jellies){if(dt)j.update(dt,time);j.draw(time);}for(const a of axolotls){if(dt)a.update(dt,time);a.draw(time);}for(const f of fish){if(dt)f.update(dt,time);f.draw(time);}drawRipples();drawAtmosphere();water.render(time);}
 
-function loop(now){const dt=clamp((now-last)/1000,0,.04);last=now;if(!paused&&!document.hidden&&activeView!=='about'){time+=dt;render(dt);}requestAnimationFrame(loop);}
+function loop(now){const dt=clamp((now-last)/1000,0,.04);last=now;if(!paused&&!document.hidden&&activeView!=='about'&&activeView!=='work'){time+=dt;render(dt);}requestAnimationFrame(loop);}
 
 requestAnimationFrame(loop);
 
@@ -240,7 +240,7 @@ pond.addEventListener('pointerdown',e=>{if(activeView!=='pond'||e.target.closest
 let toastTimer;function showToast(message){const t=document.querySelector('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500);}
 
 const views=['about','work','journey'];
-function setView(name,focus=true){activeView=views.includes(name)?name:'pond';mouse.active=false;document.querySelector('.hero').hidden=activeView!=='pond';for(const view of views){const panel=document.querySelector('#'+view);panel.hidden=view!==activeView;if(view===activeView&&focus)panel.focus({preventScroll:true});}document.querySelectorAll('[data-view]').forEach(link=>{const current=link.dataset.view===activeView;link.classList.toggle('active',current);if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});document.title=activeView==='pond'?'Rishith Raswant - Imagination, alive.':({about:'About me',work:'Work',journey:'Journey'}[activeView]+' - Rishith Raswant');pond.classList.toggle('view-open',activeView!=='pond');pond.classList.toggle('about-open',activeView==='about');portrait?.setActive(activeView==='about');syncPondAudio();}
+function setView(name,focus=true){activeView=views.includes(name)?name:'pond';mouse.active=false;document.querySelector('.hero').hidden=activeView!=='pond';for(const view of views){const panel=document.querySelector('#'+view);panel.hidden=view!==activeView;if(view===activeView&&focus)panel.focus({preventScroll:true});}document.querySelectorAll('[data-view]').forEach(link=>{const current=link.dataset.view===activeView;link.classList.toggle('active',current);if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});document.title=activeView==='pond'?'Rishith Raswant - Imagination, alive.':({about:'About me',work:'Work',journey:'Journey'}[activeView]+' - Rishith Raswant');pond.classList.toggle('view-open',activeView!=='pond');pond.classList.toggle('about-open',activeView==='about');pond.classList.toggle('work-open',activeView==='work');portrait?.setActive(activeView==='about');syncPondAudio();}
 addEventListener('hashchange',()=>setView(location.hash.slice(1)));
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&activeView!=='pond')location.hash='pond';});
 setView(location.hash.slice(1),false);

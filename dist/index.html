@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./about.css">
+  <link rel="stylesheet" href="./work.css">
 </head>
 <body>
   <a class="skip-link" href="#intro">Skip to introduction</a>
@@ -75,12 +76,23 @@
       <article class="polaroid-print"><div class="room-memory" aria-hidden="true"><div id="room-scene"></div><svg class="fairy-lights" viewBox="0 0 640 85" fill="none"><path d="M-10 8Q150 95 320 25Q490 95 650 8" stroke="#574f3c" stroke-width="1.3"/><g fill="#ffe6ab" stroke="#d4af6e" stroke-width="1"><ellipse cx="32" cy="31" rx="4" ry="7"/><ellipse cx="85" cy="49" rx="4" ry="7"/><ellipse cx="140" cy="57" rx="4" ry="7"/><ellipse cx="196" cy="56" rx="4" ry="7"/><ellipse cx="252" cy="45" rx="4" ry="7"/><ellipse cx="320" cy="31" rx="4" ry="7"/><ellipse cx="388" cy="45" rx="4" ry="7"/><ellipse cx="444" cy="56" rx="4" ry="7"/><ellipse cx="500" cy="57" rx="4" ry="7"/><ellipse cx="555" cy="49" rx="4" ry="7"/><ellipse cx="608" cy="31" rx="4" ry="7"/></g></svg><span class="memory-caption">Notes from this room</span></div><div class="polaroid-copy"><p class="room-category" id="room-category"></p><h2 id="room-title"></h2><p class="room-lead" id="room-lead"></p><div class="room-body" id="room-body"></div><div class="room-skillset"><h3>Inside this room</h3><p id="room-skills"></p></div></div></article>
     </dialog>
 
-    <section class="portfolio-view glass" id="work" hidden aria-labelledby="work-title" tabindex="-1">
-      <a class="back-to-pond" href="#pond"><span aria-hidden="true">×</span> Back to the pond</a>
-      <p class="view-eyebrow">WORK</p>
-      <h2 id="work-title">Ideas, <em>out in the world.</em></h2>
-      <article class="project-feature"><a class="project-image" href="#pond" aria-label="Explore The Living Pond"><img src="./assets/pond-bed.png" alt="Sunlight over a turquoise pond framed by lush aquatic plants"><span class="project-image-label">Explore the pond</span></a><div><p class="project-type">INTERACTIVE PORTFOLIO</p><h3>The Living Pond</h3><p>Curious koi, shy jellyfish, and a little world that responds to you. My portfolio's first project is the place you're standing in.</p><div class="project-tags"><span>Interaction</span><span>Motion</span><span>Living worlds</span></div></div></article>
+    <section class="cave-work" id="work" hidden aria-labelledby="work-title" tabindex="-1">
+      <div class="cave-track"><div class="cave-stage">
+        <div class="cave-environment" aria-hidden="true"></div><div id="cave-renderer" aria-hidden="true"></div><div class="cave-vignette" aria-hidden="true"></div>
+        <div class="cave-intro"><p>SELECTED WORK / RISHITH RASWANT</p><h2 id="work-title">Beneath the<br><span>surface.</span></h2><p>A collection of ideas, built into something real.</p></div>
+        <div class="cave-context"><p><span id="cave-current-count">01 / 13</span> — SELECTED PROJECT</p><h3 id="cave-current-name">Learn Skit</h3><p>Open a frame. Discover what went into it.</p></div>
+        <p class="cave-load-note" id="cave-load-note">Opening the chamber…</p>
+        <div class="cave-enter-wrap"><button id="cave-enter" class="cave-enter">Enter the cave <span aria-hidden="true">↓</span></button><p class="cave-scroll-note" id="cave-scroll-note">Scroll to go deeper</p></div>
+        <nav id="cave-filmstrip" class="cave-filmstrip" aria-label="Project collection"></nav>
+        <div class="cave-toolbar"><span id="cave-position" class="cave-location">THE ENTRANCE</span><button id="cave-index-toggle" aria-expanded="false" aria-controls="cave-project-index">All 13 projects</button><button id="cave-restart">Return to entrance</button></div>
+      </div></div>
+      <aside class="cave-index" id="cave-project-index" hidden aria-labelledby="cave-index-title"><div class="cave-index-heading"><h3 id="cave-index-title">The collection</h3><button id="cave-index-close" aria-label="Close project collection">×</button></div><div class="cave-index-grid"></div></aside>
     </section>
+    <dialog id="project-case" class="project-case" aria-labelledby="case-title" aria-describedby="case-summary">
+      <header class="case-controls"><span id="case-position">01 / 13</span><div><button id="case-previous">Previous project</button><button id="case-next">Next project</button><button id="case-close" aria-label="Close project case study">×</button></div></header>
+      <div class="case-lead-grid"><div><p id="case-category" class="case-category"></p><h2 id="case-title"></h2><p id="case-summary" class="case-summary"></p><p id="case-milestone" class="case-milestone" hidden></p><p id="case-credit" class="case-credit" hidden></p></div><figure><img id="case-cover" class="case-poster" alt=""><figcaption class="case-image-caption">An original illustration of the project.</figcaption></figure></div>
+      <article class="case-article"><p id="case-stack" class="case-stack"></p><div id="case-body" class="case-body"></div><details class="case-details"><summary>Project context and source code</summary><p id="case-status"></p><ul id="case-sources"></ul></details><a id="case-repo" class="case-repo" target="_blank" rel="noopener noreferrer">Explore source repository ↗</a></article>
+    </dialog>
 
     <section class="portfolio-view glass" id="journey" hidden aria-labelledby="journey-title" tabindex="-1">
       <a class="back-to-pond" href="#pond"><span aria-hidden="true">×</span> Back to the pond</a>
@@ -100,5 +112,6 @@
 
   <script type="module" src="./pond.js"></script>
   <script type="module" src="./about.js"></script>
+  <script type="module" src="./work.js"></script>
 </body>
 </html>
