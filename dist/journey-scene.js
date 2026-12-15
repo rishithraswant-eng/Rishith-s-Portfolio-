@@ -1,0 +1,500 @@
+import * as THREE from './vendor/three.module.js';
+import {EGGS,SWING} from './journey-engine.js';
+import {milestones} from './journey-data.js';
+
+const Y=new THREE.Vector3(0,1,0);
+const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
+const clamp=THREE.MathUtils.clamp;
+function seeded(seed) {
+  return () => (seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
+}
+
+export class JourneyScene {
+  constructor(host) {
+    this.host=host;
+    this.scene=new THREE.Scene();
+    this.camera=new THREE.OrthographicCamera(-10,10,5.5,-5.5,.1,110);
+    this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+    this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+    this.renderer.domElement.setAttribute('aria-hidden','true');
+    this.renderer.domElement.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();
+      host.dispatchEvent(new Event('journey-context-lost',{bubbles:true}));
+    });
+    host.append(this.renderer.domElement);
+    this.renderer.setClearColor(0x000000,0);
+    this.scene.fog=new THREE.FogExp2(0x898d8a,.045);
+    this.ambient=new THREE.HemisphereLight(0xdedfdc,0x313533,1.45);
+    this.light=new THREE.DirectionalLight(0xe9ebe8,2.4);
+    this.light.position.set(4,7,-5);
+    this.scene.add(this.ambient,this.light);
+    this.random=seeded(115922);
+    this.basic={
+      ground:new THREE.MeshStandardMaterial({color:0x111412,roughness:1,fog:false}),
+      grass:new THREE.MeshBasicMaterial({color:0x141816,side:THREE.DoubleSide,fog:false}),
+      wood:new THREE.MeshStandardMaterial({color:0x242824,roughness:.98,flatShading:true,fog:false}),
+      silhouette:new THREE.MeshStandardMaterial({color:0x0c100e,roughness:.85,fog:false}),
+      iron:new THREE.MeshStandardMaterial({color:0x303631,roughness:.68,fog:false}),
+      marker:new THREE.MeshBasicMaterial({color:0xb7c1b8}),
+    };
+    this.textureGround();
+    this.unitRod=new THREE.CylinderGeometry(1,1,1,7);
+    this.unitSphere=new THREE.SphereGeometry(1,12,9);
+    this.camX=0;
+    this.lastX=1.2;
+    this.night=-1;
+    this.flow={value:0};
+    this.waterNight={value:0};
+    this.buildTerrain();
+    this.buildForest();
+    this.buildCanopy();
+    this.buildProps();
+    this.buildMist();
+    this.buildGrain();
+    this.buildCharacter();
+    this.resizeObserver=new ResizeObserver(()=>this.resize());
+    this.resizeObserver.observe(host);
+    this.resize();
+  }
+
+  mesh(geometry,material,parent=this.scene) {
+    const mesh=new THREE.Mesh(geometry,material);
+    parent.add(mesh);
+    return mesh;
+  }
+
+  sphere(x,y,z,sx,sy,sz,material,parent=this.scene) {
+    const sphere=this.mesh(this.unitSphere,material,parent);
+    sphere.position.set(x,y,z);sphere.scale.set(sx,sy,sz);
+    return sphere;
+  }
+
+  box(x,y,z,sx,sy,sz,material,parent=this.scene) {
+    const mesh=this.mesh(new THREE.BoxGeometry(sx,sy,sz),material,parent);
+    mesh.position.set(x,y,z);
+    return mesh;
+  }
+
+  shapeRod(rod,a,b,r) {
+    rod.position.copy(a).lerp(b,.5);
+    const direction=b.clone().sub(a);
+    rod.quaternion.setFromUnitVectors(Y,direction.clone().normalize());
+    rod.scale.set(r,direction.length(),r);
+  }
+
+  rod(a,b,r,material,parent=this.scene) {
+    const mesh=this.mesh(this.unitRod,material,parent);
+    this.shapeRod(mesh,a,b,r);
+    return mesh;
+  }
+
+  textureGround() {
+    this.basic.ground.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSoil;');
+      shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>', [
+        'vec4 soil=vec4(transformed,1.);',
+        '#ifdef USE_INSTANCING',
+        'soil=instanceMatrix*soil;',
+        '#endif',
+        'vSoil=(modelMatrix*soil).xyz;',
+        '#include <project_vertex>',
+      ].join('\n'));
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>', [
+        '#include <common>',
+        'varying vec3 vSoil;',
+        'float grit(vec3 x){return fract(sin(dot(x,vec3(12.9898,73.32,32.47)))*43758.54);}',
+        'float soilNoise(vec3 p){vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);',
+        'return mix(mix(mix(grit(i),grit(i+vec3(1,0,0)),f.x),mix(grit(i+vec3(0,1,0)),grit(i+vec3(1,1,0)),f.x),f.y),',
+        'mix(mix(grit(i+vec3(0,0,1)),grit(i+vec3(1,0,1)),f.x),mix(grit(i+vec3(0,1,1)),grit(i+vec3(1,1,1)),f.x),f.y),f.z);}',
+      ].join('\n'));
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>', [
+        '#include <color_fragment>',
+        'float stone=soilNoise(vSoil*vec3(4.,8.,4.))*.56+soilNoise(vSoil*22.)*.29+soilNoise(vSoil*64.)*.15;',
+        'float top=exp(-abs(vSoil.y)*3.6);',
+        'diffuseColor.rgb *= .43+stone*.89 + top*.25;',
+      ].join('\n'));
+    };
+  }
+
+  buildGrain() {
+    const tile=document.createElement('canvas');tile.width=tile.height=128;
+    const ctx=tile.getContext('2d'),grain=ctx.createImageData(128,128);
+    for(let i=0;i<grain.data.length;i+=4){
+      const light=this.random()>.49?239:14;
+      grain.data[i]=grain.data[i+1]=grain.data[i+2]=light;grain.data[i+3]=this.random()*61;
+    }
+    ctx.putImageData(grain,0,0);
+    const layer=document.createElement('div');layer.className='journey-grain';
+    layer.style.backgroundImage='url('+tile.toDataURL()+')';
+    this.host.append(layer);
+  }
+
+  buildTerrain() {
+    const spans=[[-22,15.7],[25,42],[51.6,112]];
+    for(const [left,right] of spans){
+      const outline=new THREE.Shape();
+      outline.moveTo(left,-5);
+      outline.lineTo(left,0);
+      for(let x=left+.45;x<right;x+=.45)outline.lineTo(x,(this.random()-.55)*.08);
+      outline.lineTo(right,0);
+      outline.lineTo(right-.17,-.58);
+      outline.lineTo(right+.28,-1.8);
+      outline.lineTo(right+.42,-5);
+      outline.closePath();
+      const bank=this.mesh(new THREE.ExtrudeGeometry(outline,{depth:5.2,bevelEnabled:false}),this.basic.ground);
+      bank.position.z=-3.85;
+
+      const stoneGeometry=new THREE.IcosahedronGeometry(1,1);
+      const stones=new THREE.InstancedMesh(stoneGeometry,this.basic.ground,Math.ceil((right-left)*2));
+      const object=new THREE.Object3D();
+      for(let i=0;i<stones.count;i++){
+        object.position.set(left+this.random()*(right-left),-.15-this.random()*1.30,1.07+this.random()*.18);
+        object.scale.set(.25+this.random()*.60,.11+this.random()*.29,.12+this.random()*.25);
+        object.rotation.set(this.random(),this.random()*5,this.random());
+        object.updateMatrix();
+        stones.setMatrixAt(i,object.matrix);
+      }
+      this.scene.add(stones);
+    }
+
+    const blades=[];
+    for(const [start,end] of spans){
+      for(let i=0;i<(end-start)*14;i++){
+        const x=start+this.random()*(end-start),z=.72+this.random()*.6;
+        const len=.07+Math.pow(this.random(),2)*.41,w=.024+this.random()*.043;
+        blades.push(x-w,-.03,z,x+w,-.03,z,x+(this.random()-.5)*len,len,z);
+      }
+    }
+    const grass=new THREE.BufferGeometry();
+    grass.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));
+    this.mesh(grass,this.basic.grass);
+
+    const water=new THREE.ShaderMaterial({
+      uniforms:{clock:this.flow,night:this.waterNight},
+      vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'varying vec2 v;uniform float clock,night;void main(){float wave=sin(v.y*64.+sin(v.x*24.+clock*.65)*2.2-clock*.7);float fade=exp(-pow((v.x-.46)*3.2,2.));float b=mix(.14,.068,night)+fade*.122+wave*.011*fade;gl_FragColor=vec4(vec3(b*.95,b,b*.97),1.);}',
+    });
+    for(const [x,width,depth] of [[20.4,10.8,-.88],[46.8,12,-3.1]]){
+      const patch=this.mesh(new THREE.PlaneGeometry(width,12),water);
+      patch.rotateX(-Math.PI/2);patch.position.set(x,depth,-3.55);
+      const cut=new THREE.ShaderMaterial({
+        uniforms:{night:this.waterNight},
+        vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:'varying vec2 v;uniform float night;void main(){float side=exp(-pow((v.x-.46)*3.2,2.));float top=pow(v.y,5.);float c=.036+(mix(.13,.068,night)+side*.112-.036)*top;gl_FragColor=vec4(vec3(c*.95,c,c*.97),1.);}',
+      });
+      const column=this.mesh(new THREE.PlaneGeometry(width,8),cut);
+      column.position.set(x,depth-4.001,2.452);
+    }
+  }
+
+  buildForest() {
+    this.forestLayers=[];
+    const bands=[
+      {z:-34,step:3.4,color:0x707674,dark:0x383d3a},
+      {z:-23,step:5.4,color:0x626965,dark:0x2e3330},
+      {z:-13,step:7.1,color:0x4e5550,dark:0x202623},
+      {z:-6,step:13.3,color:0x303632,dark:0x131714},
+    ];
+    const geometry=new THREE.CylinderGeometry(.70,1,1,9,3);
+    const dummy=new THREE.Object3D();
+    for(const band of bands){
+      const parts=[];
+      const add=(a,b,r,bend=.09)=>{
+        const mid=a.clone().lerp(b,.53);
+        mid.x+=(this.random()-.5)*a.distanceTo(b)*bend;
+        mid.z+=(this.random()-.5)*a.distanceTo(b)*bend;
+        const overlap=mid.clone().lerp(a,.045);
+        parts.push({a,b:mid,r},{a:overlap,b,r:r*.70});
+      };
+      for(let x=-27;x<129;x+=band.step){
+        const z=band.z+(this.random()-.5)*5,root=x+(this.random()-.5)*band.step;
+        const h=4.2+this.random()*8,lean=(this.random()-.5)*1.9;
+        const base=vec(root,-4.5,z),joint=vec(root+lean*.52,h*.46,z-.25),top=vec(root+lean,h,z-.54);
+        const thick=(.1+this.random()*.26)*(band.z> -8?1.8:1);
+        add(base,joint,thick);add(joint,top,thick*.49);
+        for(let n=0;n<3+Math.floor(this.random()*2.7);n++){
+          const level=.31+n*.133+this.random()*.115,side=this.random()>.5?1:-1,span=(.43+this.random()*2.1)*side;
+          const a=vec(root+lean*level,h*level,z-.3);
+          const b=vec(a.x+span,a.y+.6+this.random()*1.15,a.z+(this.random()-.5)*1.3);
+          add(a,b,thick*.29);add(b,vec(b.x+span*.48,b.y+.63,b.z-.3),thick*.13);
+          add(b,vec(b.x+span*(this.random()-.29),b.y+.38+this.random()*.98,b.z+.3),thick*.10);
+          if(band.z>-26){
+            add(b,vec(b.x+span*.48,b.y+.29,b.z+.16),thick*.063);
+            add(b,vec(b.x-span*.12,b.y+.88,b.z-.45),thick*.07);
+          }
+        }
+        if(band.z>-8){
+          for(const sign of [-1,1])add(vec(root+sign*thick,.1,z),vec(root+sign*(.7+this.random()),-.59,z+1.05),thick*.8);
+        }
+      }
+      const material=new THREE.MeshBasicMaterial({color:band.color});
+      const batch=new THREE.InstancedMesh(geometry,material,parts.length);
+      parts.forEach((part,i)=>{
+        this.shapeRod(dummy,part.a,part.b,part.r);
+        dummy.updateMatrix();
+        batch.setMatrixAt(i,dummy.matrix);
+      });
+      this.scene.add(batch);
+      this.forestLayers.push({material,day:new THREE.Color(band.color),dark:new THREE.Color(band.dark)});
+    }
+    const near=new THREE.MeshBasicMaterial({color:0x0a0d0c,fog:false});
+    for(const [x,z] of [[-4.7,3.6],[27.1,-1.8],[56.8,-2.2],[81.6,-1.7],[101,4.3]]){
+      const base=vec(x,-1.2,z),joint=vec(x-.5,3.9,z-.2),high=vec(x+.1,9.3,z-.47);
+      this.rod(base,joint,.42,near);
+      this.rod(joint,high,.29,near);
+      for(const side of [-1,1]){
+        this.rod(vec(x,-.12,z),vec(x+side*1.19,-.53,z+.48),.195,near);
+        const fork=vec(x+side*2.5,6.17+side*.3,z-.21);
+        this.rod(vec(x-.37,4.75,z-.3),fork,.12,near);
+        this.rod(fork,vec(x+side*3.37,7.1,z-.58),.054,near);
+        this.rod(fork,vec(x+side*4.0,6.25,z-.35),.04,near);
+      }
+    }
+  }
+
+  buildCanopy() {
+    const texture=new THREE.TextureLoader().load('./assets/journey-forest-haze.webp');
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.wrapS=THREE.MirroredRepeatWrapping;
+    const canopy=new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,
+      uniforms:{canopy:{value:texture},night:this.waterNight},
+      vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:[
+        'varying vec2 v;uniform sampler2D canopy;uniform float night;',
+        'void main(){',
+        'vec3 photo=texture2D(canopy,vec2(v.x*2.85,v.y)).rgb;',
+        'float alpha=.86*smoothstep(0.,.28,v.y);',
+        'vec3 shade=photo*mix(1.04,.38,night);',
+        'gl_FragColor=vec4(shade,alpha);',
+        '#include <colorspace_fragment>',
+        '}',
+      ].join('\n'),
+    });
+    const plate=this.mesh(new THREE.PlaneGeometry(186,42),canopy);
+    plate.position.set(46,12,-26.1);
+    plate.renderOrder=1;
+  }
+
+  buildMist() {
+    const canvas=document.createElement('canvas');
+    canvas.width=128;canvas.height=128;
+    const ctx=canvas.getContext('2d');
+    const gradient=ctx.createRadialGradient(64,64,2,64,64,63);
+    gradient.addColorStop(0,'rgba(237,240,237,.58)');
+    gradient.addColorStop(.43,'rgba(224,230,225,.29)');
+    gradient.addColorStop(1,'rgba(210,215,213,0)');
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
+    const texture=new THREE.CanvasTexture(canvas);
+    this.mist=[];
+    for(let i=0;i<20;i++){
+      const material=new THREE.SpriteMaterial({map:texture,transparent:true,opacity:.42,depthWrite:false,fog:false});
+      const sprite=new THREE.Sprite(material);
+      const x=-12+i*6.7,z=-9-(i%4)*4,y=.4+(i%6)*.92;
+      sprite.renderOrder=2;
+      sprite.position.set(x,y,z);sprite.scale.set(14+i%3*4,3.7+i%4*2,1);
+      this.scene.add(sprite);
+      this.mist.push({sprite,x,y});
+    }
+  }
+
+  buildProps() {
+    const {ground,wood,iron,silhouette,marker}=this.basic;
+    this.log=new THREE.Group();
+    this.log.position.set(20.35,.01,0);
+    this.scene.add(this.log);
+    const trunk=new THREE.CylinderGeometry(.18,.28,10.8,9,12);
+    const position=trunk.getAttribute('position');
+    for(let i=0;i<position.count;i++){
+      const y=position.getY(i),radius=1+Math.sin(y*6.7+position.getX(i)*7)*.14;
+      position.setXYZ(i,position.getX(i)*radius,y+Math.sin(position.getZ(i)*14)*.09,position.getZ(i)*radius);
+    }
+    trunk.computeVertexNormals();
+    this.mesh(trunk,wood,this.log).rotation.z=Math.PI/2;
+    for(const [x,d] of [[-3.3,-1],[.86,1],[3.5,1]]){
+      this.rod(vec(x,.09,.04),vec(x+d*.56,.53,-.09),.075,wood,this.log);
+    }
+    this.sphere(20.35,-.49,0,.48,.47,.51,ground);
+    this.rod(vec(13.4,-.12,-.48),vec(14.28,3.12,-.48),.13,wood);
+    this.rod(vec(14.25,3.06,-.48),vec(16.65,2.78,-.48),.11,wood);
+    this.weight=this.box(16.6,2.05,-.4,.48,.57,.42,iron);
+    this.weightRope=this.rod(vec(16.6,2.8,-.4),vec(16.6,2,-.4),.019,iron);
+    const latch=this.rod(vec(14.25,.08,.25),vec(14.55,.65,.25),.045,iron);
+    latch.rotation.y=.1;
+    this.sphere(14.55,.65,.25,.075,.075,.055,marker);
+
+    for(const z of [-2.0,.22]){
+      this.rod(vec(40.75,-.2,z),vec(44.3,6.1,z),.17,wood);
+      this.rod(vec(52.55,-.2,z),vec(49.25,6.02,z),.17,wood);
+      this.rod(vec(44.15,5.95,z),vec(49.65,5.92,z),.14,wood);
+    }
+    this.rod(vec(SWING.x,5.85,-2.28),vec(SWING.x,SWING.y,.23),.12,wood);
+    this.swing=new THREE.Group();
+    this.swing.position.set(SWING.x,SWING.y,.10);
+    this.scene.add(this.swing);
+    this.rod(vec(0,0,0),vec(0,-SWING.length+.36,0),.024,iron,this.swing);
+    const ring=this.mesh(new THREE.TorusGeometry(.36,.048,7,30),iron,this.swing);
+    ring.position.y=-SWING.length;
+
+    for(const [x,z,h] of [[67.4,-3.8,5],[73.8,-4.8,8],[80.4,-3.9,5.5]]){
+      this.rod(vec(x,-.4,z),vec(x-.43,h,z),.29,wood);
+      this.rod(vec(x-.43,h,z),vec(x+3,h+.35,z-1),.15,wood);
+    }
+    this.rod(vec(65.8,0,.18),vec(65.8,1.36,.18),.057,wood);
+    this.rod(vec(65.8,1.3,.18),vec(66.05,1.3,.18),.06,wood);
+    this.bell=this.mesh(new THREE.CylinderGeometry(.078,.20,.27,12),iron);
+    this.bell.position.set(66.06,1.19,.18);
+    this.sphere(66.06,1.04,.18,.044,.045,.044,marker);
+
+    this.spider=new THREE.Group();
+    this.scene.add(this.spider);
+    const silkMaterial=new THREE.MeshBasicMaterial({color:0x979d94,transparent:true,opacity:.35});
+    this.silk=this.rod(vec(73,6,-2),vec(73,3,-1),.009,silkMaterial);
+    this.sphere(.29,0,0,.64,.46,.5,silhouette,this.spider);
+    this.sphere(-.47,-.07,0,.34,.29,.36,silhouette,this.spider);
+    this.legs=Array.from({length:8},(_,i)=>({
+      side:i%2?1:-1, ordinal:Math.floor(i/2),
+      parts:[.075,.058,.035].map(()=>this.mesh(this.unitRod,silhouette,this.spider)),
+    }));
+
+    for(const item of milestones){
+      this.rod(vec(item.x,-.1,-.38),vec(item.x,.56,-.38),.047,wood);
+      const band=this.mesh(new THREE.TorusGeometry(.085,.017,5,16),marker);
+      band.position.set(item.x,.66,-.35);
+      this.sphere(item.x,.56,-.34,.053,.022,.029,iron);
+    }
+    this.eggMeshes=EGGS.map((egg,i)=>{
+      const rock=this.sphere(egg.x,.09,.18,.30,.17,.20,ground);
+      const mark=this.sphere(egg.x-.04,.207,.20,.046,.016,.038,marker);
+      mark.rotation.z=i*.92;
+      return {rock,mark};
+    });
+    this.rod(vec(95.2,-.02,-.4),vec(95.2,1.73,-.4),.068,wood);
+    this.box(95.07,1.65,-.36,.4,.22,.09,iron);
+  }
+
+  buildCharacter() {
+    const {silhouette,wood,iron,marker}=this.basic;
+    this.explorer=new THREE.Group();
+    this.scene.add(this.explorer);
+    this.torso=new THREE.Group();
+    this.explorer.add(this.torso);
+    this.sphere(-.04,.71,0,.142,.295,.104,silhouette,this.torso);
+    this.sphere(-.15,.69,-.025,.10,.18,.12,wood,this.torso);
+    this.sphere(-.044,1.02,0,.150,.173,.126,silhouette,this.torso);
+    this.sphere(.055,.996,.004,.076,.127,.086,silhouette,this.torso);
+    const headband=this.mesh(new THREE.TorusGeometry(.135,.017,6,22,Math.PI*1.02),iron,this.torso);
+    headband.position.set(-.048,1.04,.088);
+    for(const z of [-.139,.139]){
+      const ear=this.mesh(new THREE.CylinderGeometry(.070,.070,.044,14),iron,this.torso);
+      ear.rotateX(Math.PI/2);ear.position.set(-.061,1.018,z);
+      const ring=this.mesh(new THREE.TorusGeometry(.058,.008,6,16),marker,this.torso);
+      ring.position.set(-.061,1.018,z+Math.sign(z)*.023);
+    }
+
+    this.limbs=Array.from({length:2},()=>{
+      const leg=[.055,.044,.053].map(()=>this.mesh(this.unitRod,silhouette,this.explorer));
+      const arm=[.048,.039].map(()=>this.mesh(this.unitRod,silhouette,this.explorer));
+      return {leg,arm};
+    });
+  }
+
+  animateExplorer(p,t,reduce) {
+    const speed=Math.min(1,Math.abs(p.vx)/5);
+    const gait=reduce?0:t*12;
+    const crouch=p.crouch?.22:0;
+    const bob=p.grounded&&!reduce?Math.abs(Math.sin(gait))*speed*.021:0;
+    this.explorer.position.set(p.x,p.y+bob,0);
+    this.explorer.rotation.y=p.facing<0?Math.PI:0;
+    this.torso.position.y=-crouch;
+    this.torso.rotation.z=p.onSwing?.14:p.crouch?-.19:-.06*speed;
+    this.limbs.forEach(({leg,arm},i)=>{
+      const z=i===0?-.079:.077,step=Math.sin(gait+i*Math.PI)*speed*.18+(i?-.047:.054)*(1-speed);
+      const hip=vec(-.06,.465-crouch*.74,z);
+      const knee=vec(p.onSwing?.14:step*.45,.25-crouch*.34,z);
+      const foot=vec(p.onSwing?-.02:p.grounded?step:-.12,p.onSwing?.06:p.grounded?.054+Math.max(0,step)*.35:.14,z);
+      this.shapeRod(leg[0],hip,knee,.054);
+      this.shapeRod(leg[1],knee,foot,.043);
+      this.shapeRod(leg[2],foot,vec(foot.x+.115,foot.y-.018,z),.044);
+      const shoulder=vec(-.05,.818-crouch,z*1.8);
+      const elbow=vec(p.onSwing?.18:-step*.72,.64-crouch+(p.onSwing?.38:0),z*1.94);
+      const hand=vec(p.onSwing?.095:-step,.47-crouch+(p.onSwing?.66:0),z*2);
+      this.shapeRod(arm[0],shoulder,elbow,.047);
+      this.shapeRod(arm[1],elbow,hand,.037);
+    });
+  }
+
+  animateSpider(p,t,night,dt) {
+    const drawn=p.bellTime>0;
+    const walk=drawn?2.8:1;
+    const desiredX=drawn?63.4:73.15;
+    const desiredY=drawn?3.9:2.76+Math.sin(t*1.1)*.26;
+    if(!this.spiderReady){this.spider.position.set(desiredX,desiredY,-1.8);this.spiderReady=true;}
+    this.spider.position.lerp(vec(desiredX,desiredY,drawn?-2.2:-.65),1-Math.exp(-dt*2.9));
+    const grow=1+night*.12;
+    this.spider.scale.setScalar(grow);
+    this.shapeRod(this.silk,vec(73.4,6.25,-3.8),this.spider.position.clone(),.009);
+    this.legs.forEach(({side,ordinal,parts})=>{
+      const phase=t*walk+ordinal*1.75+(side>0?Math.PI:0);
+      const lean=(ordinal-1.45)*.65;
+      const hip=vec(lean*.57,-.02,side*.21);
+      const knee=vec(lean*1.22,.66+Math.sin(phase)*.12,side*.73);
+      const ankle=vec(lean*1.84+Math.sin(phase)*.40,-.38,side*.86);
+      const toe=vec(lean*2.47+Math.sin(phase)*.55,-1.48+Math.max(0,Math.sin(phase))*.24,side*1.09);
+      this.shapeRod(parts[0],hip,knee,.075);
+      this.shapeRod(parts[1],knee,ankle,.057);
+      this.shapeRod(parts[2],ankle,toe,.031);
+    });
+  }
+
+  resize() {
+    const {clientWidth:w,clientHeight:h}=this.host;
+    if(!w||!h)return;
+    const aspect=w/h;
+    const width=aspect<1.2?Math.max(6.4,5.65*aspect):5.65*aspect;
+    const height=width/aspect;
+    this.camera.left=-width;this.camera.right=width;
+    this.camera.top=height;this.camera.bottom=-height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w,h,false);
+  }
+
+  render(p,{t,night,dt,reduce,peek}) {
+    if(night!==this.night){
+      this.night=night;
+      const day=new THREE.Color(0x929692),dark=new THREE.Color(0x4a4f4d);
+      this.scene.fog.color.copy(day).lerp(dark,night);
+      this.scene.fog.density=.033+night*.024;
+      this.ambient.intensity=1.62-night*.55;
+      this.light.intensity=2.6-night*.82;
+      for(const layer of this.forestLayers)layer.material.color.copy(layer.day).lerp(layer.dark,night);
+      this.waterNight.value=night;
+    }
+
+    this.flow.value=t;
+    this.log.rotation.z=p.logAngle;
+    this.weight.position.y=2.05-(.58-p.logAngle)*1.74;
+    this.shapeRod(this.weightRope,vec(16.6,2.8,-.4),vec(16.6,this.weight.position.y,-.4),.019);
+    this.swing.rotation.z=p.swingAngle;
+    this.bell.rotation.z=p.bellTime>5.9?.35*Math.sin(t*27)*(p.bellTime-5.9):0;
+    for(let i=0;i<this.eggMeshes.length;i++)this.eggMeshes[i].mark.visible=!p.eggs?.has(i);
+    this.animateExplorer(p,t,reduce);
+    this.animateSpider(p,t,night,dt);
+    for(const {sprite,x,y} of this.mist){
+      sprite.position.x=x+Math.sin(x*.09+t*.14)*.8;
+      sprite.position.y=y+Math.sin(x*.13-t*.12)*.22;
+      sprite.material.opacity=.35-night*.085;
+    }
+
+    const mobile=this.host.clientWidth<700;
+    const target=p.x+(mobile?1.05:2.55);
+    if(Math.abs(p.x-this.lastX)>8||!this.camX||reduce)this.camX=target;
+    else this.camX+=(target-this.camX)*(1-Math.exp(-dt*4.9));
+    this.lastX=p.x;
+    const look=reduce?0:clamp(peek,-1,1);
+    this.camera.position.set(this.camX+look*.62,4.14,17);
+    this.camera.lookAt(this.camX,2.2,0);
+    this.renderer.render(this.scene,this.camera);
+  }
+}
