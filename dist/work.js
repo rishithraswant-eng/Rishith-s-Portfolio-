@@ -26,7 +26,7 @@ async function syncMusic() {
     music.pause();
     return;
   }
-  if(!music.src)music.src='./assets/cave-music.mp3';
+  if(!music.src)music.src='./assets/cave-music-boosted.mp3';
   try{
     await music.play();
   }catch(error){

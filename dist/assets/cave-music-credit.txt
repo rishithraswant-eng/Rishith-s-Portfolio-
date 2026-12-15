@@ -1,4 +1,4 @@
 Deep Humidity by TinyWorlds
 Source: https://opengameart.org/content/deep-humidity
 License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
-This copy joins the end and beginning with a short crossfade, reduces the level by 12 dB, and uses MP3 encoding.
+This copy joins the end and beginning with a short crossfade, sets the level 2 dB below the source, and uses MP3 encoding.
