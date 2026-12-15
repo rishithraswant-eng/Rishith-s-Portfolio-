@@ -30,7 +30,7 @@ export function restartAtCheckpoint(p) {
 }
 
 export function swingPoint(angle) {
-  return {x:SWING.x+Math.sin(angle)*SWING.length,y:SWING.y-Math.cos(angle)*SWING.length-.20};
+  return {x:SWING.x+Math.sin(angle)*SWING.length,y:SWING.y-Math.cos(angle)*SWING.length-1.36};
 }
 
 function floorAt(x,p) {
@@ -128,7 +128,7 @@ const tour = [
   {t:0,x:1.2,y:0},{t:2,x:2.8,y:0},{t:5,x:5.7,y:0},{t:8,x:8.7,y:0},
   {t:12,x:14.2,y:0},{t:15,x:14.2,y:0},{t:19,x:25.7,y:0},
   {t:21,x:28.3,y:0},{t:24,x:32.2,y:0},{t:27,x:36.4,y:0},{t:30,x:41,y:0},
-  {t:33,x:41,y:0},{t:34.2,x:42.35,y:2.25},{t:36.4,x:50.65,y:1.55},
+  {t:33,x:41,y:0},{t:34.2,x:42.35,y:1.10},{t:36.4,x:50.65,y:.39},
   {t:37.1,x:53.4,y:1.1},{t:37.6,x:54.2,y:0},{t:40,x:54.8,y:0},
   {t:43,x:58.6,y:0},{t:46,x:62,y:0},{t:50,x:65.5,y:0},{t:52,x:65.5,y:0},
   {t:56,x:80,y:0},{t:59,x:83.3,y:0},{t:62,x:87.4,y:0},{t:65,x:92.2,y:0},{t:69,x:95.4,y:0},
