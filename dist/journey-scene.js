@@ -238,17 +238,19 @@ export class JourneyScene {
       this.scene.add(batch);
       this.forestLayers.push({material,day:new THREE.Color(band.color),dark:new THREE.Color(band.dark)});
     }
-    const near=new THREE.MeshBasicMaterial({color:0x0a0d0c,fog:false});
+    const near=new THREE.MeshStandardMaterial({color:0x0c100e,fog:false,roughness:1,side:THREE.DoubleSide});
     for(const [x,z] of [[-4.7,3.6],[27.1,-1.8],[56.8,-2.2],[81.6,-1.7],[101,4.3]]){
-      const base=vec(x,-1.2,z),joint=vec(x-.5,3.9,z-.2),high=vec(x+.1,9.3,z-.47);
-      this.rod(base,joint,.42,near);
-      this.rod(joint,high,.29,near);
+      const trunk=[vec(x,-1.1,z),vec(x-.26,1.4,z-.13),vec(x-.62,3.65,z-.24),
+        vec(x-.32,5.97,z-.37),vec(x+.14,9.5,z-.61)];
+      this.organicTube(trunk,t=>.18+.51*(1-t)**1.5+.045*Math.sin(t*36),near,this.scene,34,13);
       for(const side of [-1,1]){
-        this.rod(vec(x,-.12,z),vec(x+side*1.19,-.53,z+.48),.195,near);
-        const fork=vec(x+side*2.5,6.17+side*.3,z-.21);
-        this.rod(vec(x-.37,4.75,z-.3),fork,.12,near);
-        this.rod(fork,vec(x+side*3.37,7.1,z-.58),.054,near);
-        this.rod(fork,vec(x+side*4.0,6.25,z-.35),.04,near);
+        const root=[vec(x-.13,.32,z),vec(x+side*.68,-.025,z+.41),vec(x+side*1.33,-.42,z+.6),vec(x+side*1.9,-.78,z+.91)];
+        this.organicTube(root,t=>.007+.31*(1-t)**1.4,near,this.scene,18,9);
+        const fork=[vec(x-.37,4.72,z-.3),vec(x+side*.68,5.23,z-.33),vec(x+side*1.53,5.39,z-.21),
+          vec(x+side*2.61,5.93+side*.36,z-.35),vec(x+side*3.69,6.54+side*.34,z-.61)];
+        this.organicTube(fork,t=>.008+.19*(1-t)**1.26,near,this.scene,22,9);
+        const twig=[fork[2].clone(),vec(x+side*2.04,6.06,z-.23),vec(x+side*2.75,6.26,z-.43),vec(x+side*3.22,6.71,z-.58)];
+        this.organicTube(twig,t=>.004+.073*(1-t),near,this.scene,17,7);
       }
     }
   }
@@ -299,22 +301,150 @@ export class JourneyScene {
     }
   }
 
+  organicTube(points, profile, material, parent=this.scene, rings=26, sides=10) {
+    // Keep the same mesh while the joints move. Normals follow the curved surface.
+    const curve=new THREE.CatmullRomCurve3(points,false,'centripetal');
+    const vertices=new Float32Array((rings+1)*sides*3);
+    const normals=new Float32Array(vertices.length);
+    const indices=[];
+    for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){
+      const a=i*sides+j,b=i*sides+(j+1)%sides;
+      indices.push(a,b,a+sides,b,b+sides,a+sides);
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setIndex(indices);
+    geometry.setAttribute('position',new THREE.BufferAttribute(vertices,3).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('normal',new THREE.BufferAttribute(normals,3).setUsage(THREE.DynamicDrawUsage));
+    const mesh=this.mesh(geometry,material,parent);
+    mesh.frustumCulled=false;
+    const center=new THREE.Vector3(),tangent=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3();
+    const reference=vec(0,0,1);
+    const update=()=>{
+      for(let i=0;i<=rings;i++){
+        const t=i/rings;
+        curve.getPoint(t,center);curve.getTangent(t,tangent);
+        right.crossVectors(reference,tangent);
+        if(right.lengthSq()<.0001)right.crossVectors(Y,tangent);
+        right.normalize();up.crossVectors(tangent,right).normalize();
+        const radius=profile(t);
+        for(let j=0;j<sides;j++){
+          const angle=j/sides*Math.PI*2,c=Math.cos(angle),s=Math.sin(angle);
+          const k=3*(i*sides+j);
+          const nx=right.x*c+up.x*s,ny=right.y*c+up.y*s,nz=right.z*c+up.z*s;
+          vertices[k]=center.x+radius*nx;
+          vertices[k+1]=center.y+radius*ny;
+          vertices[k+2]=center.z+radius*nz;
+          normals[k]=nx;normals[k+1]=ny;normals[k+2]=nz;
+        }
+      }
+      geometry.attributes.position.needsUpdate=true;
+      geometry.attributes.normal.needsUpdate=true;
+    };
+    update();
+    return {mesh,points,update};
+  }
+
+  splitLog() {
+    const group=new THREE.Group();
+    this.scene.add(group);
+    const sides=20,rings=59,positions=[],indices=[];
+    const endCuts=[
+      0,.22,.10,.29,.41,.20,.04,.17,.28,.11,.09,.24,.19,.04,.37,.15,.08,.23,.31,.12,
+    ];
+    for(let i=0;i<=rings;i++){
+      const t=i/rings;
+      for(let j=0;j<sides;j++){
+        const angle=j/sides*Math.PI*2;
+        const flare=Math.max(0,(Math.abs(t-.5)-.38)/.12);
+        const gouge=flare*flare*(endCuts[j]-.14);
+        const endSign=t<.5?-1:1;
+        const bark=.024*Math.sin(angle*7+.63*Math.sin(t*37))+.012*Math.sin(angle*13+t*16);
+        const r=.267-.065*t+bark+.030*Math.sin(t*19)+flare*.034;
+        const x=-5.4+10.8*t+endSign*gouge;
+        const bend=.033*Math.sin(t*9.5)+.027*Math.sin(t*24);
+        positions.push(x,Math.cos(angle)*r+bend,Math.sin(angle)*r*.86);
+      }
+    }
+    for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){
+      const a=i*sides+j,b=i*sides+(j+1)%sides;
+      indices.push(a,b,a+sides,b,b+sides,a+sides);
+    }
+    for(const i of [0,rings]){
+      const center=positions.length/3;
+      positions.push(i===0?-5.37:5.37,0,0);
+      for(let j=0;j<sides;j++){
+        const a=i*sides+j,b=i*sides+(j+1)%sides;
+        indices.push(center,i===0?b:a,i===0?a:b);
+      }
+    }
+    const surface=new THREE.BufferGeometry();
+    surface.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));surface.setIndex(indices);
+    surface.computeVertexNormals();
+    const bark=new THREE.MeshStandardMaterial({color:0x292d27,roughness:1,side:THREE.DoubleSide,fog:false});
+    bark.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBark;');
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBark=position;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBark;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',[
+        '#include <color_fragment>',
+        'float a=atan(vBark.z,vBark.y);',
+        'float furrow=.5+.5*sin(a*29.+sin(vBark.x*4.+a*3.)*1.7+sin(vBark.x*.9+a*6.)*.58);',
+        'float sliver=pow(max(0.,sin(a*61.+vBark.x*.65)),9.);',
+        'diffuseColor.rgb*=.56+.39*furrow+.13*sliver;',
+      ].join('\n'));
+    };
+    this.mesh(surface,bark,group);
+    for(const [x,d,z] of [[-4.8,-1,.02],[-3.15,-1,-.14],[.78,1,.09],[3.54,1,-.12],[4.94,1,.10]]){
+      const length=Math.abs(x)>4.5?.43:.68;
+      const points=[vec(x,.077,z),vec(x+d*length*.37,.25,z+.012),vec(x+d*length,.34,z-.026)];
+      this.organicTube(points,t=>.003+.100*Math.pow(1-t,1.1),bark,group,13,7);
+    }
+    return group;
+  }
+
+  makeSpider() {
+    this.spider=new THREE.Group();
+    this.scene.add(this.spider);
+    const velvet=new THREE.MeshStandardMaterial({color:0x131613,roughness:.96,fog:false,side:THREE.DoubleSide});
+    const chitin=new THREE.MeshStandardMaterial({color:0x191b17,roughness:.88,fog:false,side:THREE.DoubleSide});
+    const abdomen=new THREE.SphereGeometry(1,23,16);
+    const skin=abdomen.attributes.position;
+    for(let i=0;i<skin.count;i++){
+      const x=skin.getX(i),y=skin.getY(i),z=skin.getZ(i);
+      const shape=.96+.045*Math.sin(y*8+x*6)+.022*Math.sin(z*21-y*5);
+      skin.setXYZ(i,x*shape,y*shape,z*shape);
+    }
+    abdomen.computeVertexNormals();
+    const body=this.mesh(abdomen,velvet,this.spider);
+    body.scale.set(.74,.48,.53);body.position.set(.38,.08,0);body.rotation.z=.18;
+    this.sphere(-.48,-.03,0,.38,.27,.39,chitin,this.spider);
+    this.sphere(-.19,-.027,0,.22,.18,.245,chitin,this.spider);
+    for(const side of [-1,1]){
+      const palp=[vec(-.61,-.13,side*.18),vec(-.88,-.22,side*.27),vec(-.99,-.38,side*.24),vec(-.89,-.46,side*.17)];
+      this.organicTube(palp,t=>.002+.049*(1-t),velvet,this.spider,15,8);
+    }
+
+    this.legs=Array.from({length:8},(_,i)=>{
+      const points=[vec(0,0,0),vec(.18,.23,.52),vec(.46,.51,.81),vec(.68,.06,1.0),vec(.95,-.9,1.11),vec(1.14,-1.72,1.23)];
+      const tube=this.organicTube(points,t=>.004+.091*Math.pow(1-t,1.05)+.013*Math.exp(-Math.pow((t-.39)*10,2)),chitin,this.spider,24,8);
+      return {...tube,side:i%2?1:-1,ordinal:Math.floor(i/2)};
+    });
+
+    this.silk=this.rod(vec(73,6,-2),vec(73,3,-1),.009,new THREE.MeshBasicMaterial({color:0x979d94,transparent:true,opacity:.31}));
+    const shadow=new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,
+      uniforms:{strength:{value:0}},
+      vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'varying vec2 v;uniform float strength;void main(){vec2 p=(v-.5)*2.;float s=exp(-dot(p,p)*3.9)*(1.-smoothstep(.72,1.,length(p)));gl_FragColor=vec4(0.,0.,0.,s*strength);}',
+    });
+    this.spiderShadow=this.mesh(new THREE.PlaneGeometry(6.9,3.5),shadow);
+    this.spiderShadow.rotation.x=-Math.PI/2;
+  }
+
   buildProps() {
     const {ground,wood,iron,silhouette,marker}=this.basic;
-    this.log=new THREE.Group();
+    this.log=this.splitLog();
     this.log.position.set(20.35,.01,0);
-    this.scene.add(this.log);
-    const trunk=new THREE.CylinderGeometry(.18,.28,10.8,9,12);
-    const position=trunk.getAttribute('position');
-    for(let i=0;i<position.count;i++){
-      const y=position.getY(i),radius=1+Math.sin(y*6.7+position.getX(i)*7)*.14;
-      position.setXYZ(i,position.getX(i)*radius,y+Math.sin(position.getZ(i)*14)*.09,position.getZ(i)*radius);
-    }
-    trunk.computeVertexNormals();
-    this.mesh(trunk,wood,this.log).rotation.z=Math.PI/2;
-    for(const [x,d] of [[-3.3,-1],[.86,1],[3.5,1]]){
-      this.rod(vec(x,.09,.04),vec(x+d*.56,.53,-.09),.075,wood,this.log);
-    }
     this.sphere(20.35,-.49,0,.48,.47,.51,ground);
     this.rod(vec(13.4,-.12,-.48),vec(14.28,3.12,-.48),.13,wood);
     this.rod(vec(14.25,3.06,-.48),vec(16.65,2.78,-.48),.11,wood);
@@ -337,9 +467,21 @@ export class JourneyScene {
     const ring=this.mesh(new THREE.TorusGeometry(.36,.048,7,30),iron,this.swing);
     ring.position.y=-SWING.length;
 
-    for(const [x,z,h] of [[67.4,-3.8,5],[73.8,-4.8,8],[80.4,-3.9,5.5]]){
-      this.rod(vec(x,-.4,z),vec(x-.43,h,z),.29,wood);
-      this.rod(vec(x-.43,h,z),vec(x+3,h+.35,z-1),.15,wood);
+    const trees=[
+      {x:67.4,z:-3.8,h:7.15,lean:-.42,r:.27},
+      {x:75.6,z:-4.8,h:9.8,lean:.65,r:.49},
+      {x:80.4,z:-3.9,h:8.15,lean:-1.1,r:.40},
+    ];
+    for(const {x,z,h,lean,r} of trees){
+      const trunk=[vec(x,-.71,z),vec(x+lean*.46,h*.28,z+.21),vec(x+lean*.73,h*.61,z-.28),vec(x+lean,h,z-.47)];
+      this.organicTube(trunk,t=>.078+r*(1-t)**1.6,wood,this.scene,31,11);
+      for(const side of [-1,1]){
+        this.organicTube([vec(x,.13,z),vec(x+side*.69,-.23,z+.69),vec(x+side*1.32,-.61,z+.88)],
+          t=>.008+r*.58*(1-t),wood,this.scene,15,7);
+        this.organicTube([trunk[2].clone(),vec(x+side*1.1,h*.66,z-.25),
+          vec(x+side*2.35,h*.732,z-.46),vec(x+side*3.3,h*.83,z-.93)],
+          t=>.01+r*.5*(1-t)**1.3,wood,this.scene,24,9);
+      }
     }
     this.rod(vec(65.8,0,.18),vec(65.8,1.36,.18),.057,wood);
     this.rod(vec(65.8,1.3,.18),vec(66.05,1.3,.18),.06,wood);
@@ -347,16 +489,7 @@ export class JourneyScene {
     this.bell.position.set(66.06,1.19,.18);
     this.sphere(66.06,1.04,.18,.044,.045,.044,marker);
 
-    this.spider=new THREE.Group();
-    this.scene.add(this.spider);
-    const silkMaterial=new THREE.MeshBasicMaterial({color:0x979d94,transparent:true,opacity:.35});
-    this.silk=this.rod(vec(73,6,-2),vec(73,3,-1),.009,silkMaterial);
-    this.sphere(.29,0,0,.64,.46,.5,silhouette,this.spider);
-    this.sphere(-.47,-.07,0,.34,.29,.36,silhouette,this.spider);
-    this.legs=Array.from({length:8},(_,i)=>({
-      side:i%2?1:-1, ordinal:Math.floor(i/2),
-      parts:[.075,.058,.035].map(()=>this.mesh(this.unitRod,silhouette,this.spider)),
-    }));
+    this.makeSpider();
 
     for(const item of milestones){
       this.rod(vec(item.x,-.1,-.38),vec(item.x,.56,-.38),.047,wood);
@@ -510,24 +643,38 @@ export class JourneyScene {
 
   animateSpider(p,t,night,dt) {
     const drawn=p.bellTime>0;
-    const walk=drawn?2.8:1;
-    const desiredX=drawn?63.4:73.15;
-    const desiredY=drawn?3.9:2.76+Math.sin(t*1.1)*.26;
-    if(!this.spiderReady){this.spider.position.set(desiredX,desiredY,-1.8);this.spiderReady=true;}
-    this.spider.position.lerp(vec(desiredX,desiredY,drawn?-2.2:-.65),1-Math.exp(-dt*2.9));
-    const grow=1+night*.12;
-    this.spider.scale.setScalar(grow);
-    this.shapeRod(this.silk,vec(73.4,6.25,-3.8),this.spider.position.clone(),.009);
-    this.legs.forEach(({side,ordinal,parts})=>{
-      const phase=t*walk+ordinal*1.75+(side>0?Math.PI:0);
-      const lean=(ordinal-1.45)*.65;
-      const hip=vec(lean*.57,-.02,side*.21);
-      const knee=vec(lean*1.22,.66+Math.sin(phase)*.12,side*.73);
-      const ankle=vec(lean*1.84+Math.sin(phase)*.40,-.38,side*.86);
-      const toe=vec(lean*2.47+Math.sin(phase)*.55,-1.48+Math.max(0,Math.sin(phase))*.24,side*1.09);
-      this.shapeRod(parts[0],hip,knee,.075);
-      this.shapeRod(parts[1],knee,ankle,.057);
-      this.shapeRod(parts[2],ankle,toe,.031);
+    const desiredX=drawn?63.7:73.5;
+    const desiredY=drawn?3.48:1.76+Math.sin(t*.83)*.056;
+    if(!this.spiderReady){
+      this.spider.position.set(desiredX,desiredY,-.36);
+      this.spiderReady=true;
+    }
+    const spider=this.spider;
+    const before=spider.position.x;
+    spider.position.lerp(vec(desiredX,desiredY,drawn?-2.6:-.28),1-Math.exp(-dt*(drawn?1.56:1.12)));
+    const velocity=(spider.position.x-before)/Math.max(dt,.001);
+    const moving=clamp(Math.abs(velocity)*.35,0,1);
+    const climb=clamp((spider.position.y-1.82)/1.5,0,1);
+    const scale=1+night*.145;
+    spider.scale.setScalar(scale);
+
+    this.silk.visible=climb>.1;
+    if(this.silk.visible)this.shapeRod(this.silk,vec(67.3,5.25,-4.25),spider.position.clone(),.009);
+    this.spiderShadow.position.set(spider.position.x,.025,spider.position.z);
+    this.spiderShadow.material.uniforms.strength.value=.46*(1-climb);
+    this.legs.forEach(({side,ordinal,points,update})=>{
+      const spread=(ordinal-1.5)*.57;
+      const phase=t*(5.6+moving*4.6)+ordinal*1.61+(side>0?Math.PI:0);
+      const step=Math.sin(phase)*(.13+moving*.62),lift=Math.pow(Math.max(0,Math.cos(phase)),2)*(.045+moving*.46);
+      const endpoint=-spider.position.y/scale+.045+lift+climb*.61;
+      const reach=1.075+ordinal*.12;
+      points[0].set(spread*.51-.13,-.035,side*.235);
+      points[1].set(spread*.88-.16,.35+step*.11,side*.55);
+      points[2].set(spread*1.43-.11,.62+Math.sin(phase)*.095,side*.80);
+      points[3].set(spread*1.97+step*.31,-.18+climb*.28,side*.94);
+      points[4].set(spread*2.38+step*.66,endpoint*.65+.06,side*reach*.94);
+      points[5].set(spread*2.67+step,endpoint,side*reach);
+      update();
     });
   }
 
