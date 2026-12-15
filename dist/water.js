@@ -24,33 +24,25 @@ export class WaterSurface {
         vec2 sampleUV=(uv-.5)*fit*.976+.5+refraction;
         vec3 color=texture2D(bed,sampleUV).rgb*.94;
         vec3 dayColor=color+vec3(.56,.88,.72)*(light*.35+ripple*.48+rays);
-        vec3 nightColor=vec3(.004,.011,.025)+color*vec3(.23,.39,.58);
-        float moonPool=exp(-length((uv-vec2(.74,.82))*vec2(2.2,3.7))*3.);
-        nightColor+=vec3(.11,.22,.37)*moonPool;
-        nightColor+=vec3(.3,.67,1.)*(light*.5+ripple*.68+rays*.5);
-        // Broad submerged illumination follows drifting fields, preserving the
-        // photographed stones and plants instead of drawing emissive outlines.
-        vec2 flow=vec2(driftField(q*2.1+time*.009),driftField(q*2.5+7.-time*.007));
-        float cyanPool=driftField(q*3.2+flow*1.2+vec2(time*.006,0.));
-        float violetPool=driftField(q*2.6-flow+vec2(11.,time*.005));
-        float clarity=.32+sqrt(max(0.,dot(color,vec3(.21,.71,.08))));
-        vec3 lagoon=mix(vec3(.035,.16,.95),vec3(.015,.90,.78),smoothstep(.3,.73,cyanPool));
-        lagoon=mix(lagoon,vec3(.50,.10,.90),smoothstep(.42,.73,violetPool)*.68);
-        float submerged=(.06+.85*smoothstep(.25,.76,cyanPool))*clarity;
-        nightColor+=color*lagoon*submerged;
-        float violetA=exp(-dot((uv-vec2(.22,.72))*vec2(2.7,3.2),(uv-vec2(.22,.72))*vec2(2.7,3.2)));
-        float violetB=exp(-dot((uv-vec2(.82,.24))*vec2(3.3,3.4),(uv-vec2(.82,.24))*vec2(3.3,3.4)));
-        float purpleLight=(violetA+violetB)*(.28+.65*driftField(q*4.3+flow+time*.006));
-        nightColor+=color*vec3(.58,.065,1.25)*purpleLight;
-        nightColor+=vec3(.07,.008,.12)*purpleLight*light*2.;
-        nightColor+=color*vec3(.03,.17,.21)*light*2.;
-        float shimmer=.93+.07*sin(time*.22+q.x*4.);
-        float upperBank=exp(-pow((uv.x-.13)*9.,2.)-pow((uv.y-.73)*4.8,2.));
-        float lowerBank=exp(-pow((uv.x-.17)*6.,2.)-pow((uv.y-.13)*10.,2.));
-        float goldenLight=(upperBank+lowerBank)*.065*shimmer;
-        // Warm submerged lamps: amber cores and soft gold on the nearby stones.
-        nightColor+=vec3(1.,.57,.16)*goldenLight;
-        nightColor+=vec3(1.,.76,.36)*light*upperBank*.5;
+        // Keep the original bed detail in deep blue-green shadow.
+        float bedLight=dot(color,vec3(.2126,.7152,.0722));
+        vec3 nightColor=vec3(.003,.009,.015)+color*vec3(.14,.27,.33);
+
+        // Moonlight catches broken bands of water, with dark stretches between them.
+        vec2 reflected=vec2(q.x*3.7,q.y*10.);
+        float drift=driftField(reflected+vec2(time*.012,-time*.024));
+        float wave=sin(q.y*166.+6.5*drift+1.5*sin(q.x*12.+time*.29)-time*.64);
+        float streak=pow(max(wave,0.),9.);
+        float breakup=smoothstep(.40,.70,driftField(reflected*1.35+vec2(2.,time*.019)));
+        float stoneRelief=smoothstep(.10,.56,bedLight);
+        float leftBank=exp(-dot((uv-vec2(.22,.65))*vec2(3.9,3.5),(uv-vec2(.22,.65))*vec2(3.9,3.5)));
+        float lowerShelf=exp(-dot((uv-vec2(.74,.20))*vec2(3.8,4.9),(uv-vec2(.74,.20))*vec2(3.8,4.9)));
+        float reflectedLight=clamp(leftBank*.72+lowerShelf,0.,1.);
+        float deepBlue=smoothstep(.30,.72,driftField(q*5.3+vec2(8.,2.)));
+        vec3 reflection=mix(vec3(.035,.35,.43),vec3(.055,.17,.37),deepBlue);
+        nightColor+=reflection*reflectedLight*(.065*stoneRelief+.50*streak*breakup);
+        nightColor+=vec3(.07,.31,.37)*light*stoneRelief*(.12+1.45*reflectedLight);
+        nightColor+=vec3(.12,.43,.48)*ripple*.55;
         color=mix(dayColor,nightColor,night);
         gl_FragColor=vec4(color,1.);
       }`;
