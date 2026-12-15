@@ -6,9 +6,6 @@ export class WaterSurface {
     const vertex=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
     const fragment=`precision mediump float;
       uniform vec2 resolution;uniform float time;uniform vec3 waves[8];uniform sampler2D bed;uniform vec2 imageSize;uniform float night;
-      float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-      float softNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+vec2(1.,1.)),f.x),f.y);}
-      float driftField(vec2 p){float v=0.,a=.55;for(int i=0;i<4;i++){v+=softNoise(p)*a;p=mat2(1.6,1.2,-1.2,1.6)*p+1.7;a*=.45;}return v;}
       float caustic(vec2 uv,float t){
         vec2 p=mod(uv*5.5,6.283185)-250.;vec2 i=p;float c=1.;
         for(int n=0;n<4;n++){float tt=t*(1.-(3.5/float(n+1)));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));c+=1./max(.08,length(vec2(p.x/(sin(i.x+tt)/.008),p.y/(cos(i.y+tt)/.008))));}
@@ -24,25 +21,13 @@ export class WaterSurface {
         vec2 sampleUV=(uv-.5)*fit*.976+.5+refraction;
         vec3 color=texture2D(bed,sampleUV).rgb*.94;
         vec3 dayColor=color+vec3(.56,.88,.72)*(light*.35+ripple*.48+rays);
-        // Keep the original bed detail in deep blue-green shadow.
+        // Grade the same photographed bed and animated light used in daylight.
+        vec3 nightColor=dayColor*vec3(.28,.38,.46);
         float bedLight=dot(color,vec3(.2126,.7152,.0722));
-        vec3 nightColor=vec3(.003,.009,.015)+color*vec3(.14,.27,.33);
-
-        // Moonlight catches broken bands of water, with dark stretches between them.
-        vec2 reflected=vec2(q.x*3.7,q.y*10.);
-        float drift=driftField(reflected+vec2(time*.012,-time*.024));
-        float wave=sin(q.y*166.+6.5*drift+1.5*sin(q.x*12.+time*.29)-time*.64);
-        float streak=pow(max(wave,0.),9.);
-        float breakup=smoothstep(.40,.70,driftField(reflected*1.35+vec2(2.,time*.019)));
-        float stoneRelief=smoothstep(.10,.56,bedLight);
-        float leftBank=exp(-dot((uv-vec2(.22,.65))*vec2(3.9,3.5),(uv-vec2(.22,.65))*vec2(3.9,3.5)));
-        float lowerShelf=exp(-dot((uv-vec2(.74,.20))*vec2(3.8,4.9),(uv-vec2(.74,.20))*vec2(3.8,4.9)));
-        float reflectedLight=clamp(leftBank*.72+lowerShelf,0.,1.);
-        float deepBlue=smoothstep(.30,.72,driftField(q*5.3+vec2(8.,2.)));
-        vec3 reflection=mix(vec3(.035,.35,.43),vec3(.055,.17,.37),deepBlue);
-        nightColor+=reflection*reflectedLight*(.065*stoneRelief+.50*streak*breakup);
-        nightColor+=vec3(.07,.31,.37)*light*stoneRelief*(.12+1.45*reflectedLight);
-        nightColor+=vec3(.12,.43,.48)*ripple*.55;
+        float bankLight=1.-smoothstep(.05,.34,distance(sampleUV,vec2(.22,.66)));
+        float shelfLight=1.-smoothstep(.04,.30,distance(sampleUV,vec2(.77,.24)));
+        float glow=clamp(bankLight*.65+shelfLight,0.,1.)*smoothstep(.10,.64,bedLight);
+        nightColor+=color*vec3(.014,.061,.086)*glow;
         color=mix(dayColor,nightColor,night);
         gl_FragColor=vec4(color,1.);
       }`;
