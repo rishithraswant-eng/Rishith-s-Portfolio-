@@ -217,7 +217,7 @@ function drawAtmosphere(){for(const p of motes){const x=((p.x*W+Math.sin(time*.0
 
 function render(dt){ctx.clearRect(0,0,W,H);for(const j of jellies){if(dt)j.update(dt,time);j.draw(time);}for(const a of axolotls){if(dt)a.update(dt,time);a.draw(time);}for(const f of fish){if(dt)f.update(dt,time);f.draw(time);}drawRipples();drawAtmosphere();water.render(time);}
 
-function loop(now){const dt=clamp((now-last)/1000,0,.04);last=now;if(!paused&&!document.hidden&&activeView!=='about'&&activeView!=='work'){time+=dt;render(dt);}requestAnimationFrame(loop);}
+function loop(now){const dt=clamp((now-last)/1000,0,.04);last=now;if(!paused&&!document.hidden&&activeView==='pond'){time+=dt;render(dt);}requestAnimationFrame(loop);}
 
 requestAnimationFrame(loop);
 

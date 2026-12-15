@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {EGGS,SWING} from './journey-engine.js';
+import {EGGS,SWING,shutterHeight,gust} from './journey-engine.js';
 import {milestones} from './journey-data.js';
+import {LAND,LAMPS,LAMP_ORDER,LIFT,terrainY} from './journey-route.js';
 
 const Y=new THREE.Vector3(0,1,0);
 const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -14,8 +15,14 @@ export class JourneyScene {
     this.host=host;
     this.scene=new THREE.Scene();
     this.camera=new THREE.OrthographicCamera(-10,10,5.5,-5.5,.1,110);
-    this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+    this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:false,powerPreference:'high-performance'});
+    this.resolutionScale=Math.min(devicePixelRatio||1,1.0);
+    this.renderer.setPixelRatio(this.resolutionScale);
+    this.averageFrame=1/60;
+    this.frameSamples=0;
+    this.rodAxis=new THREE.Vector3();
+    this.dayFog=new THREE.Color(0xa9aeaa);
+    this.darkFog=new THREE.Color(0x454b47);
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.renderer.domElement.setAttribute('aria-hidden','true');
     this.renderer.domElement.addEventListener('webglcontextlost',event=>{
@@ -50,6 +57,7 @@ export class JourneyScene {
     this.buildForest();
     this.buildCanopy();
     this.buildProps();
+    this.moreObstacles();
     this.buildMist();
     this.buildGrain();
     this.buildCharacter();
@@ -78,9 +86,10 @@ export class JourneyScene {
 
   shapeRod(rod,a,b,r) {
     rod.position.copy(a).lerp(b,.5);
-    const direction=b.clone().sub(a);
-    rod.quaternion.setFromUnitVectors(Y,direction.clone().normalize());
-    rod.scale.set(r,direction.length(),r);
+    const direction=this.rodAxis.subVectors(b,a);
+    const length=direction.length();
+    if(length>0)rod.quaternion.setFromUnitVectors(Y,direction.multiplyScalar(1/length));
+    rod.scale.set(r,length,r);
   }
 
   rod(a,b,r,material,parent=this.scene) {
@@ -131,13 +140,13 @@ export class JourneyScene {
   }
 
   buildTerrain() {
-    const spans=[[-22,15.7],[25,42],[51.6,112]];
+    const spans=LAND;
     for(const [left,right] of spans){
       const outline=new THREE.Shape();
       outline.moveTo(left,-5);
-      outline.lineTo(left,0);
-      for(let x=left+.45;x<right;x+=.45)outline.lineTo(x,(this.random()-.55)*.08);
-      outline.lineTo(right,0);
+      outline.lineTo(left,terrainY(left));
+      for(let x=left+.45;x<right;x+=.45)outline.lineTo(x,terrainY(x)+(this.random()-.55)*.08);
+      outline.lineTo(right,terrainY(right));
       outline.lineTo(right-.17,-.58);
       outline.lineTo(right+.28,-1.8);
       outline.lineTo(right+.42,-5);
@@ -149,7 +158,8 @@ export class JourneyScene {
       const stones=new THREE.InstancedMesh(stoneGeometry,this.basic.ground,Math.ceil((right-left)*2));
       const object=new THREE.Object3D();
       for(let i=0;i<stones.count;i++){
-        object.position.set(left+this.random()*(right-left),-.15-this.random()*1.30,1.07+this.random()*.18);
+        const x=left+this.random()*(right-left);
+        object.position.set(x,terrainY(x)-.15-this.random()*1.30,1.07+this.random()*.18);
         object.scale.set(.25+this.random()*.60,.11+this.random()*.29,.12+this.random()*.25);
         object.rotation.set(this.random(),this.random()*5,this.random());
         object.updateMatrix();
@@ -161,9 +171,9 @@ export class JourneyScene {
     const blades=[];
     for(const [start,end] of spans){
       for(let i=0;i<(end-start)*14;i++){
-        const x=start+this.random()*(end-start),z=.72+this.random()*.6;
+        const x=start+this.random()*(end-start),z=.72+this.random()*.6,gy=terrainY(x);
         const len=.07+Math.pow(this.random(),2)*.41,w=.024+this.random()*.043;
-        blades.push(x-w,-.03,z,x+w,-.03,z,x+(this.random()-.5)*len,len,z);
+        blades.push(x-w,gy-.03,z,x+w,gy-.03,z,x+(this.random()-.5)*len,gy+len,z);
       }
     }
     const grass=new THREE.BufferGeometry();
@@ -175,7 +185,7 @@ export class JourneyScene {
       vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:'varying vec2 v;uniform float clock,night;void main(){float wave=sin(v.y*64.+sin(v.x*24.+clock*.65)*2.2-clock*.7);float fade=exp(-pow((v.x-.46)*3.2,2.));float b=mix(.14,.068,night)+fade*.122+wave*.011*fade;gl_FragColor=vec4(vec3(b*.95,b,b*.97),1.);}',
     });
-    for(const [x,width,depth] of [[20.4,10.8,-.88],[46.8,12,-3.1]]){
+    for(const [x,width,depth] of [[5.14,2.44,-.79],[20.4,10.8,-.88],[46.8,12,-3.1],[92.65,3.74,-1.9]]){
       const patch=this.mesh(new THREE.PlaneGeometry(width,12),water);
       patch.rotateX(-Math.PI/2);patch.position.set(x,depth,-3.55);
       const cut=new THREE.ShaderMaterial({
@@ -229,13 +239,22 @@ export class JourneyScene {
         }
       }
       const material=new THREE.MeshBasicMaterial({color:band.color});
-      const batch=new THREE.InstancedMesh(geometry,material,parts.length);
-      parts.forEach((part,i)=>{
-        this.shapeRod(dummy,part.a,part.b,part.r);
-        dummy.updateMatrix();
-        batch.setMatrixAt(i,dummy.matrix);
-      });
-      this.scene.add(batch);
+      const chunks=new Map();
+      for(const part of parts){
+        const key=Math.floor((part.a.x+part.b.x)*.5/16);
+        if(!chunks.has(key))chunks.set(key,[]);
+        chunks.get(key).push(part);
+      }
+      for(const items of chunks.values()){
+        const batch=new THREE.InstancedMesh(geometry,material,items.length);
+        items.forEach((part,i)=>{
+          this.shapeRod(dummy,part.a,part.b,part.r);
+          dummy.updateMatrix();
+          batch.setMatrixAt(i,dummy.matrix);
+        });
+        batch.computeBoundingSphere();
+        this.scene.add(batch);
+      }
       this.forestLayers.push({material,day:new THREE.Color(band.color),dark:new THREE.Color(band.dark)});
     }
     const near=new THREE.MeshStandardMaterial({color:0x0c100e,fog:false,roughness:1,side:THREE.DoubleSide});
@@ -290,10 +309,10 @@ export class JourneyScene {
     ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
     const texture=new THREE.CanvasTexture(canvas);
     this.mist=[];
-    for(let i=0;i<20;i++){
+    for(let i=0;i<14;i++){
       const material=new THREE.SpriteMaterial({map:texture,transparent:true,opacity:.42,depthWrite:false,fog:false});
       const sprite=new THREE.Sprite(material);
-      const x=-12+i*6.7,z=-9-(i%4)*4,y=.4+(i%6)*.92;
+      const x=-8+i*10.0,z=-9-(i%4)*4,y=.4+(i%6)*.92;
       sprite.renderOrder=2;
       sprite.position.set(x,y,z);sprite.scale.set(14+i%3*4,3.7+i%4*2,1);
       this.scene.add(sprite);
@@ -316,7 +335,6 @@ export class JourneyScene {
     geometry.setAttribute('position',new THREE.BufferAttribute(vertices,3).setUsage(THREE.DynamicDrawUsage));
     geometry.setAttribute('normal',new THREE.BufferAttribute(normals,3).setUsage(THREE.DynamicDrawUsage));
     const mesh=this.mesh(geometry,material,parent);
-    mesh.frustumCulled=false;
     const center=new THREE.Vector3(),tangent=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3();
     const reference=vec(0,0,1);
     const update=()=>{
@@ -341,6 +359,7 @@ export class JourneyScene {
       geometry.attributes.normal.needsUpdate=true;
     };
     update();
+    geometry.computeBoundingSphere();
     return {mesh,points,update};
   }
 
@@ -427,6 +446,7 @@ export class JourneyScene {
     this.legs=Array.from({length:8},(_,i)=>{
       const points=[vec(0,0,0),vec(.18,.23,.52),vec(.46,.51,.81),vec(.68,.06,1.0),vec(.95,-.9,1.11),vec(1.14,-1.72,1.23)];
       const tube=this.organicTube(points,t=>.004+.091*Math.pow(1-t,1.05)+.013*Math.exp(-Math.pow((t-.39)*10,2)),chitin,this.spider,24,8);
+      tube.mesh.frustumCulled=false;
       return {...tube,side:i%2?1:-1,ordinal:Math.floor(i/2)};
     });
 
@@ -492,10 +512,11 @@ export class JourneyScene {
     this.makeSpider();
 
     for(const item of milestones){
-      this.rod(vec(item.x,-.1,-.38),vec(item.x,.56,-.38),.047,wood);
+      const y=terrainY(item.x);
+      this.rod(vec(item.x,y-.1,-.38),vec(item.x,y+.56,-.38),.047,wood);
       const band=this.mesh(new THREE.TorusGeometry(.085,.017,5,16),marker);
-      band.position.set(item.x,.66,-.35);
-      this.sphere(item.x,.56,-.34,.053,.022,.029,iron);
+      band.position.set(item.x,y+.66,-.35);
+      this.sphere(item.x,y+.56,-.34,.053,.022,.029,iron);
     }
     this.eggMeshes=EGGS.map((egg,i)=>{
       const rock=this.sphere(egg.x,.09,.18,.30,.17,.20,ground);
@@ -503,8 +524,8 @@ export class JourneyScene {
       mark.rotation.z=i*.92;
       return {rock,mark};
     });
-    this.rod(vec(95.2,-.02,-.4),vec(95.2,1.73,-.4),.068,wood);
-    this.box(95.07,1.65,-.36,.4,.22,.09,iron);
+    this.rod(vec(118,-.02,-.4),vec(118,1.73,-.4),.068,wood);
+    this.box(117.87,1.65,-.36,.4,.22,.09,iron);
   }
 
   profile(points, depth, material, parent, offset=0) {
@@ -522,6 +543,160 @@ export class JourneyScene {
     return this.mesh(geometry,material,parent);
   }
 
+  moreObstacles() {
+    const {wood,ground,iron,marker}=this.basic;
+    const rope=(a,b,r)=>this.rod(a,b,r,iron);
+    const post=(x,z,y=0,h=1.9)=>this.organicTube([
+      vec(x,y-.12,z),vec(x+.05,y+h*.51,z-.06),vec(x-.04,y+h,z),
+    ],t=>.085+.048*(1-t),wood,this.scene,10,7);
+    const portal=(x,h,z=-.24)=> {
+      post(x,-1.04,0,h+.52);post(x,z+.89,0,h+.47);
+      this.box(x,h+.41,-.25,.3,.18,1.85,wood);
+    };
+    const grate=(x,y,width=1.54)=>{
+      const group=new THREE.Group();group.position.set(x,y,0);this.scene.add(group);
+      for(let i=0;i<5;i++)this.box(0,0,(i-2)*width/5,.18,1.45,.132,wood,group);
+      for(const bar of [-.49,.49])this.box(.026,bar,0,.12,.078,width,iron,group);
+      return group;
+    };
+
+    for(const [side,x] of [[1,4],[-1,6.35]]){
+      for(let n=0;n<4;n++)this.organicTube([
+        vec(x+side*.09,-.14-n*.09,.99+n*.05),
+        vec(x-side*(.08+n*.04),-.39-n*.11,1.17+n*.025),
+        vec(x-side*(.13+n*.081),-.52-n*.17,1.32+n*.01),
+      ],t=>.005+.056*(1-t),wood,this.scene,10,6);
+    }
+    for(const z of [-.84,-.09]){
+      this.organicTube([vec(7.93,-.44,z-.42),vec(8.24,1.09,z),vec(8.71,1.15,z-.06),
+        vec(9.33,1.00,z+.03),vec(10.16,1.14,z),vec(10.73,.78,z-.31),vec(11.18,-.49,z-.55)],
+        t=>.093+.21*(1-t)**1.45+.025*Math.sin(t*16),wood,this.scene,32,11);
+    }
+    this.organicTube([vec(8.17,-.18,-1.05),vec(8.05,.81,-1.10),vec(7.85,2.37,-1.31),vec(7.64,3.91,-1.6)],
+      t=>.06+.27*(1-t)**1.5,wood,this.scene,28,10);
+
+    this.crate=new THREE.Group();this.scene.add(this.crate);
+    this.box(0,.38,0,.88,.76,.77,wood,this.crate);
+    for(const side of [-1,1]){
+      this.box(side*.38,.38,.395,.071,.77,.029,iron,this.crate);
+      this.box(0,.38+side*.32,.395,.89,.069,.029,iron,this.crate);
+    }
+    const band=this.box(0,.38,.402,1.00,.082,.035,iron,this.crate);band.rotation.z=.677;
+    this.plate=this.box(31.43,.035,0,1.09,.081,1.05,iron);
+    portal(32.26,1.93);
+    this.wicket=grate(32.26,.68);
+
+    this.deck=new THREE.Group();this.scene.add(this.deck);this.deck.position.set(35.96,0,0);
+    for(let i=0;i<9;i++){
+      const x=(i-4)*.268;
+      const board=this.box(x,-.082,0,.237,.094,1.58,wood,this.deck);
+      board.rotation.z=(this.random()-.5)*.085;
+      board.rotation.y=(this.random()-.5)*.065;
+    }
+    for(const z of [-.56,.56]){
+      rope(vec(34.7,-.06,z),vec(35.96,-.36,z),.043);
+      rope(vec(35.96,-.36,z),vec(37.22,-.06,z),.043);
+    }
+
+    portal(56.0,2.08);portal(57.31,2.08);
+    this.shutter=grate(56.1,.69);
+    this.shutterLink=rope(vec(55.9,2.35,.51),vec(56.08,1.36,.51),.021);
+    this.winch=new THREE.Group();this.winch.position.set(60.55,.66,.10);this.scene.add(this.winch);
+    this.mesh(new THREE.TorusGeometry(.44,.039,8,25),iron,this.winch);
+    for(let i=0;i<6;i++){
+      const angle=i/6*Math.PI*2;
+      this.rod(vec(0,0,0),vec(Math.cos(angle)*.42,Math.sin(angle)*.42,0),.029,wood,this.winch);
+    }
+    this.sphere(0,0,0,.079,.079,.10,iron,this.winch);
+    portal(62.65,1.93);
+    this.hoistGate=grate(62.65,.68);
+
+    this.lanterns=LAMPS.map((x,i)=>{
+      post(x,-.03,0,1.13);
+      const frame=this.mesh(new THREE.TorusGeometry(.158,.028,7,17),iron);
+      frame.position.set(x,1.02,.09);
+      const material=marker.clone();material.color.setHex(0x535750);
+      return this.sphere(x,1.02,.088,.084,.113,.059,material);
+    });
+    portal(88.05,1.91);
+    this.signalGate=grate(88.05,.68);
+
+    for(const [x,z] of [[91.0,-1.13],[94.42,-1.13],[94.42,.78]]){
+      post(x,z,0,4.17);
+    }
+    rope(vec(90.82,4.14,-1.1),vec(94.61,4.14,-1.1),.11);
+    this.liftDeck=new THREE.Group();this.scene.add(this.liftDeck);
+    this.liftDeck.position.x=92.61;
+    for(let i=0;i<13;i++)this.box(-1.75+i*.29,-.08,0,.276,.13,1.87,wood,this.liftDeck);
+    this.liftRopes=[91.04,94.21].map(x=>rope(vec(x,4.15,-.70),vec(x,-.06,-.70),.026));
+
+    this.reeds=[];
+    const reedShape=new THREE.ConeGeometry(.026,1,5);
+    for(let i=0;i<39;i++){
+      const x=103.6+this.random()*10.9,z=-.55+this.random()*1.55;
+      const height=.24+this.random()*.89;
+      const reed=this.mesh(reedShape,this.basic.grass);
+      reed.scale.y=height;
+      this.reeds.push({reed,x,z,height,phase:this.random()*6.28});
+    }
+    post(108.55,-.72,0,2.15);
+    this.windRibbons=[];
+    for(let i=0;i<3;i++){
+      const cloth=this.box(108.83+i*.08,1.92-i*.13,-.72,.55+i*.17,.066,.016,marker);
+      this.windRibbons.push(cloth);
+    }
+    this.dust=this.makeDust();
+  }
+
+  makeDust() {
+    const data=new Float32Array(48*3);
+    const base=Array.from({length:48},()=>[104+this.random()*11,.1+this.random()*1.52,(this.random()-.5)*3,this.random()*6.28]);
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.BufferAttribute(data,3).setUsage(THREE.DynamicDrawUsage));
+    const points=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xdaded8,size:.027,transparent:true,opacity:0,depthWrite:false}));
+    points.frustumCulled=false;this.scene.add(points);
+    return {data,base,points};
+  }
+
+  renderObstacles(p,t) {
+    this.crate.position.x=p.crateX;
+    this.plate.position.y=p.crateX>=31.41?.011:.035;
+    this.wicket.position.y=p.crateX>=31.42?2.29:.68;
+    this.deck.rotation.x=p.deckLoad*.53*Math.sin(t*15);
+    this.deck.position.y=p.deckLoad>=.29?-.83:-p.deckLoad*.19;
+    const opening=shutterHeight(p.clock);
+    this.shutter.position.y=.69+opening;
+    if(Math.abs(p.x-56)<13)this.shapeRod(this.shutterLink,vec(55.9,2.35,.51),vec(56.08,1.36+opening,.51),.021);
+    this.winch.rotation.z=-p.windlass*Math.PI*4;
+    this.hoistGate.position.y=.68+p.windlass*1.63;
+    this.signalGate.position.y=p.beacons===3?2.28:.68;
+    this.lanterns.forEach((lamp,i)=>lamp.material.color.setHex(LAMP_ORDER.indexOf(i)<p.beacons?0xd0ddd2:0x535750));
+    this.liftDeck.position.y=p.lift*LIFT.rise;
+    if(Math.abs(p.x-92)<15)this.liftRopes.forEach((rope,i)=>{
+      const x=i===0?91.04:94.21;
+      this.shapeRod(rope,vec(x,4.15,-.70),vec(x,this.liftDeck.position.y,-.70),.026);
+    });
+    const windVisible=p.x>92;
+    this.dust.points.visible=windVisible;
+    if(windVisible){
+      const force=gust(p.clock);
+      for(const {reed,x,z,height,phase} of this.reeds){
+        const angle=.16+force*.95+Math.sin(t*4+phase)*.16;
+        reed.rotation.z=angle;
+        reed.position.set(x-Math.sin(angle)*height*.49,Math.cos(angle)*height*.48,z);
+      }
+      this.windRibbons.forEach((ribbon,i)=>ribbon.rotation.z=.3+Math.sin(t*6+i*.7)*.24+force*.58);
+      const {data,base,points}=this.dust;
+      base.forEach(([x,y,z,phase],i)=>{
+        data[i*3]=104+((x-104-t*(1.2+force*2.4))%11+11)%11;
+        data[i*3+1]=y+Math.sin(t*2.2+phase)*.14;
+        data[i*3+2]=z;
+      });
+      points.geometry.attributes.position.needsUpdate=true;
+      points.material.opacity=force*.42;
+    }
+  }
+
   buildCharacter() {
     const cloth=(color,roughness=.91)=>new THREE.MeshStandardMaterial({color,roughness,fog:false});
     const jacket=cloth(0x202221), hood=cloth(0x1a1c1a), folds=cloth(0x2a2d2a);
@@ -529,7 +704,8 @@ export class JourneyScene {
     const sole=cloth(0x323531), face=cloth(0x2a2a28), hair=cloth(0x101210);
     const earMetal=cloth(0x6d736c,.53), earCushion=cloth(0x181b18,.75);
     this.explorer=new THREE.Group();
-    this.explorer.scale.setScalar(.86);
+    this.explorer.scale.set(.86,.69,.86);
+    this.stride=0;
     this.scene.add(this.explorer);
 
     this.torso=new THREE.Group();
@@ -614,10 +790,10 @@ export class JourneyScene {
 
   animateExplorer(p,t,reduce) {
     const speed=Math.min(1,Math.abs(p.vx)/5);
-    const gait=reduce?0:t*11.8;
+    const gait=reduce?0:this.stride;
     const crouch=p.crouch?.27:0;
     const bob=p.grounded&&!reduce?Math.abs(Math.sin(gait))*speed*.027:0;
-    this.explorer.position.set(p.x,p.y+bob,0);
+    this.explorer.position.set(p.x,p.y+bob+(p.onSwing ? .20 : 0),0);
     this.explorer.rotation.y=p.facing<0?Math.PI:0;
     this.torso.position.y=-crouch;
     this.torso.rotation.z=p.onSwing?.11:p.crouch?-.24:-.08*speed;
@@ -693,8 +869,7 @@ export class JourneyScene {
   render(p,{t,night,dt,reduce,peek}) {
     if(night!==this.night){
       this.night=night;
-      const day=new THREE.Color(0x929692),dark=new THREE.Color(0x4a4f4d);
-      this.scene.fog.color.copy(day).lerp(dark,night);
+      this.scene.fog.color.copy(this.dayFog).lerp(this.darkFog,night);
       this.scene.fog.density=.033+night*.024;
       this.ambient.intensity=1.62-night*.55;
       this.light.intensity=2.6-night*.82;
@@ -702,16 +877,30 @@ export class JourneyScene {
       this.waterNight.value=night;
     }
 
+    this.averageFrame+=.055*(dt-this.averageFrame);
+    if(++this.frameSamples%90===0&&this.averageFrame>1/45&&this.resolutionScale>.68){
+      this.resolutionScale=Math.max(.68,this.resolutionScale-.11);
+      this.renderer.setPixelRatio(this.resolutionScale);
+      this.resize();
+    }
     this.flow.value=t;
+    this.renderObstacles(p,t);
     this.log.rotation.z=p.logAngle;
     this.weight.position.y=2.05-(.58-p.logAngle)*1.74;
-    this.shapeRod(this.weightRope,vec(16.6,2.8,-.4),vec(16.6,this.weight.position.y,-.4),.019);
+    if(Math.abs(p.x-20)<15)this.shapeRod(this.weightRope,vec(16.6,2.8,-.4),vec(16.6,this.weight.position.y,-.4),.019);
     this.swing.rotation.z=p.swingAngle;
     this.bell.rotation.z=p.bellTime>5.9?.35*Math.sin(t*27)*(p.bellTime-5.9):0;
     for(let i=0;i<this.eggMeshes.length;i++)this.eggMeshes[i].mark.visible=!p.eggs?.has(i);
+    this.stride+=Math.abs(p.vx)*dt*2.8;
     this.animateExplorer(p,t,reduce);
-    this.animateSpider(p,t,night,dt);
+    const spiderVisible=p.x>=53&&p.x<=86;
+    this.spider.visible=spiderVisible;
+    this.spiderShadow.visible=spiderVisible;
+    if(spiderVisible)this.animateSpider(p,t,night,dt);
+    else {this.silk.visible=false;this.spiderReady=false;}
     for(const {sprite,x,y} of this.mist){
+      sprite.visible=Math.abs(x-p.x)<25;
+      if(!sprite.visible)continue;
       sprite.position.x=x+Math.sin(x*.09+t*.14)*.8;
       sprite.position.y=y+Math.sin(x*.13-t*.12)*.22;
       sprite.material.opacity=.35-night*.085;

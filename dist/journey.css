@@ -63,3 +63,6 @@
   .journey-world[data-mode="play"] .journey-milestone{bottom:160px}
 }
 @media(max-width:420px){.journey-milestone{max-width:69vw}}
+#journey-sound[hidden]{display:none}
+.journey-logbook li:has(>h4:only-child) h4{margin:0}
+.journey-milestone h3:last-child,.journey-milestone h3:has(+p[hidden]){margin:0}
