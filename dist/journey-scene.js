@@ -698,123 +698,139 @@ export class JourneyScene {
   }
 
   buildCharacter() {
-    const cloth=(color,roughness=.91)=>new THREE.MeshStandardMaterial({color,roughness,fog:false});
-    const jacket=cloth(0x202221), hood=cloth(0x1a1c1a), folds=cloth(0x2a2d2a);
-    const backpack=cloth(0x262825), trousers=cloth(0x191c1a), shoes=cloth(0x171916);
-    const sole=cloth(0x323531), face=cloth(0x2a2a28), hair=cloth(0x101210);
-    const earMetal=cloth(0x6d736c,.53), earCushion=cloth(0x181b18,.75);
+    const fabric=(color)=>new THREE.MeshStandardMaterial({color,roughness:.96,fog:false});
+    const hood=fabric(0x101513), coat=fabric(0x171c1a), sleeve=fabric(0x1c211e);
+    const shadow=fabric(0x0b100e), cuff=fabric(0x292f2b);
+    const earcup=fabric(0x68716b), cushion=fabric(0x242c28);
     this.explorer=new THREE.Group();
-    this.explorer.scale.set(.86,.69,.86);
-    this.stride=0;
     this.scene.add(this.explorer);
+    this.stride=0;
+    this.gripPosition=new THREE.Vector3();
 
     this.torso=new THREE.Group();
     this.explorer.add(this.torso);
-    // Tailored shoulder and waist, with the folded hood visible from profile.
     this.profile([
-      [-.151,.708],[-.157,.826,-.153,.989],[-.150,1.107,-.094,1.205],
-      [.034,1.242,.100,1.164],[.142,1.099,.114,1.001],
-      [.103,.890,.135,.739],[.048,.707],[-.104,.685],
-    ],.253,jacket,this.torso);
-    this.profile([
-      [-.157,1.185],[-.134,1.238,-.102,1.238],[-.011,1.185],[.059,1.140],
-      [-.024,1.125],[-.116,1.111],[-.187,1.143],
-    ],.26,hood,this.torso);
-    this.profile([
-      [-.147,.727],[.123,.745],[.130,.710],[.039,.685],[-.113,.675],
-    ],.214,hood,this.torso);
-    this.profile([
-      [.019,.911],[.106,.923],[.114,.851],[.070,.822],[.013,.838],
-    ],.015,folds,this.torso,.131);
-    this.profile([
-      [-.164,1.129],[-.242,1.142,-.264,1.053],[-.275,.993,-.272,.851],
-      [-.244,.808,-.182,.811],[-.143,.818],[-.143,1.099],
-    ],.21,backpack,this.torso);
-    this.profile([
-      [-.247,1.072],[-.190,1.084],[-.167,1.040],[-.179,1.011],[-.249,1.024],
-    ],.018,folds,this.torso,.11);
+      [-.171,-.115],[-.185,-.044,-.146,.070],[-.151,.169,-.099,.251],
+      [-.036,.307,.067,.275],[.161,.232,.149,.132],[.127,.073,.174,-.087],
+      [.133,-.132,.029,-.142],[-.108,-.139,-.171,-.115],
+    ],.24,coat,this.torso);
 
     this.head=new THREE.Group();
+    this.head.position.set(-.015,.265,0);
     this.torso.add(this.head);
+    // The hood itself defines the outline. The face sits inside its opening in shadow.
     this.profile([
-      [-.096,1.181],[-.103,1.228],[-.135,1.304,-.129,1.385],[-.116,1.469,-.047,1.492],
-      [.047,1.492], [.112,1.468,.116,1.429],[.122,1.397],[.153,1.362],
-      [.130,1.345],[.134,1.326],[.119,1.315],[.117,1.281,.089,1.265],
-      [.031,1.26],[.018,1.2],
-    ],.185,face,this.head);
+      [-.085,-.027],[-.211,.011,-.228,.149],[-.240,.276,-.162,.368],
+      [-.114,.428,.001,.431],[.122,.434,.204,.368],[.249,.327,.272,.252],
+      [.258,.239,.224,.244],[.198,.220,.204,.160],[.216,.076,.138,.041],
+      [.085,.001,.071,-.048],[-.011,-.063,-.085,-.027],
+    ],.25,hood,this.head);
     this.profile([
-      [-.141,1.328],[-.151,1.432,-.099,1.459],[-.104,1.503],[-.057,1.513],
-      [-.035,1.542],[.009,1.532],[.045,1.550],[.063,1.517],[.099,1.522],
-      [.123,1.484],[.149,1.464],[.121,1.453],[.121,1.421],
-      [.091,1.443],[.082,1.406],[.061,1.428],[.044,1.399],
-      [-.004,1.418],[-.042,1.354],[-.079,1.319],
-    ],.196,hair,this.head);
+      [.161,.272],[.200,.277,.227,.236],[.213,.199,.230,.170],
+      [.215,.158],[.209,.100,.169,.085],[.122,.074,.108,.124],
+      [.110,.221,.161,.272],
+    ],.166,shadow,this.head);
 
-    const headband=new THREE.CatmullRomCurve3([
-      vec(-.049,1.393,-.103),vec(-.051,1.485,-.083),vec(-.051,1.534,0),
-      vec(-.051,1.485,.083),vec(-.049,1.393,.103),
+    const band=new THREE.CatmullRomCurve3([
+      vec(-.088,.211,-.139),vec(-.088,.350,-.111),vec(-.088,.432,0),
+      vec(-.088,.350,.111),vec(-.088,.211,.139),
     ]);
-    this.mesh(new THREE.TubeGeometry(headband,16,.012,5,false),earMetal,this.head);
+    this.mesh(new THREE.TubeGeometry(band,16,.013,6,false),cushion,this.head);
+    const padMesh=new THREE.CylinderGeometry(.082,.087,.044,20);
+    const ringMesh=new THREE.CylinderGeometry(.068,.073,.017,20);
+    const capMesh=new THREE.CylinderGeometry(.051,.054,.013,20);
     for(const side of [-1,1]){
-      const z=side*.109;
-      const cup=this.mesh(new THREE.CylinderGeometry(.068,.074,.043,18),earCushion,this.head);
-      cup.rotateX(Math.PI/2);cup.scale.x=.86;cup.position.set(-.054,1.38,z);
-      const casing=this.mesh(new THREE.CylinderGeometry(.059,.059,.016,18),earMetal,this.head);
-      casing.rotateX(Math.PI/2);casing.scale.x=.86;casing.position.set(-.054,1.38,z+side*.023);
-      const pad=this.mesh(new THREE.CylinderGeometry(.048,.050,.016,16),earCushion,this.head);
-      pad.rotateX(Math.PI/2);pad.scale.x=.86;pad.position.set(-.054,1.38,z+side*.034);
-    }
-    for(const side of [-1,1]){
-      const strap=new THREE.CatmullRomCurve3([
-        vec(-.194,1.078,side*.092),vec(-.090,1.195,side*.106),vec(.003,1.161,side*.128),
-        vec(.025,.991,side*.138),vec(-.054,.848,side*.139),vec(-.161,.831,side*.119),
-      ]);
-      this.mesh(new THREE.TubeGeometry(strap,16,.012,6,false),backpack,this.torso);
+      for(const [geometry,material,depth] of [
+        [padMesh,cushion,.135],[ringMesh,earcup,.158],[capMesh,cushion,.170],
+      ]){
+        const cup=this.mesh(geometry,material,this.head);
+        cup.rotation.x=Math.PI/2;
+        cup.scale.x=.90;
+        cup.position.set(-.08,.218,side*depth);
+      }
     }
 
-    const taper=new THREE.CylinderGeometry(.71,1,1,10);
-    this.limbs=Array.from({length:2},()=>{
-      const leg=[this.mesh(taper,trousers,this.explorer),this.mesh(taper,trousers,this.explorer)];
-      const arm=[this.mesh(taper,jacket,this.explorer),this.mesh(taper,jacket,this.explorer)];
-      const fist=this.sphere(0,0,0,.038,.055,.032,face,this.explorer);
-      const shoe=new THREE.Group();
-      this.explorer.add(shoe);
+    this.limbs=[-1,1].map(side=>{
+      const upper=new THREE.Group(),lower=new THREE.Group(),shoe=new THREE.Group();
+      this.explorer.add(upper,lower,shoe);
+      const pant=side<0?shadow:hood;
       this.profile([
-        [-.041,.023],[-.045,.080],[-.018,.120],[.043,.108],[.059,.074],
-        [.151,.063,.159,.032],[.135,.022],
-      ],.091,shoes,shoe);
-      this.profile([[-.046,.009],[-.046,.027],[.154,.027],[.150,.008]],.102,sole,shoe);
-      return {leg,arm,fist,shoe};
+        [-.068,.04],[.061,.032],[.065,-.076,.046,-.169],
+        [.008,-.211,-.046,-.184],[-.078,-.119,-.068,.04],
+      ],.092,pant,upper);
+      this.profile([
+        [-.048,.027],[.045,.024],[.044,-.065,.035,-.155],
+        [.009,-.185,-.034,-.159],[-.050,-.077,-.048,.027],
+      ],.080,pant,lower);
+      this.profile([
+        [-.044,-.048],[-.054,-.026,-.034,.037],[.030,.041],
+        [.045,.004,.099,-.005],[.135,-.012,.123,-.043],
+        [.086,-.057,-.044,-.048],
+      ],.082,pant,shoe);
+
+      const arm=new THREE.Group();
+      const forearm=new THREE.Group();
+      forearm.position.set(0,-.165,0);
+      arm.position.set(-.055,.184,side*.124);
+      arm.add(forearm);
+      this.torso.add(arm);
+      this.profile([
+        [-.040,.050],[.032,.059,.060,.013],[.069,-.065,.044,-.153],
+        [.017,-.189,-.035,-.168],[-.060,-.122,-.062,-.033],[-.060,.027,-.040,.050],
+      ],.105,side<0?shadow:sleeve,arm);
+      this.profile([
+        [-.046,.022],[.048,.026],[.043,-.039,.032,-.122],
+        [.012,-.145,-.035,-.128],[-.047,-.052,-.046,.022],
+      ],.087,side<0?shadow:sleeve,forearm);
+      this.sphere(0,-.139,0,.034,.041,.033,side<0?shadow:cuff,forearm);
+      return {upper,lower,shoe,arm,forearm,side};
     });
   }
 
-  animateExplorer(p,t,reduce) {
-    const speed=Math.min(1,Math.abs(p.vx)/5);
+  animateExplorer(p,reduce) {
+    const effort=Math.min(1,Math.abs(p.vx)/5);
     const gait=reduce?0:this.stride;
-    const crouch=p.crouch?.27:0;
-    const bob=p.grounded&&!reduce?Math.abs(Math.sin(gait))*speed*.027:0;
-    this.explorer.position.set(p.x,p.y+bob+(p.onSwing ? .20 : 0),0);
+    const crouching=p.crouch;
+    const swinging=p.onSwing;
+    const rise=p.grounded&&!reduce?(1-Math.abs(Math.cos(gait)))*effort*.025:0;
+    const hipHeight=crouching?.253:.401+rise;
+    this.explorer.position.set(p.x,p.y,0);
     this.explorer.rotation.y=p.facing<0?Math.PI:0;
-    this.torso.position.y=-crouch;
-    this.torso.rotation.z=p.onSwing?.11:p.crouch?-.24:-.08*speed;
-    this.head.rotation.z=p.onSwing?-.11:p.crouch?.13:.017*speed*Math.cos(gait);
-    this.limbs.forEach(({leg,arm,fist,shoe},i)=>{
-      const z=i===0?-.081:.081;
-      const step=Math.sin(gait+i*Math.PI)*speed*.25+(i?-.066:.077)*(1-speed);
-      const hip=vec(-.017,.713-crouch*.82,z);
-      const knee=vec(p.onSwing?.19:p.crouch?.22:step*.65,.414-crouch*.51,z);
-      const foot=vec(p.onSwing?.12:p.grounded?step:-.055,p.onSwing?.09:p.grounded?Math.max(0,step)*.46:.18,z);
-      this.shapeRod(leg[0],hip,knee,.066);
-      this.shapeRod(leg[1],knee,foot.clone().add(vec(0,.076,0)),.053);
-      shoe.position.copy(foot);
-      shoe.rotation.z=p.onSwing?-.29:p.grounded?step*1.03:-.25;
-      const sleeve=vec(-.027,1.154-crouch,z*1.78);
-      const elbow=vec(p.onSwing?.19:-step*.78+.011,.94-crouch+(p.onSwing?.42:0),z*1.84);
-      const hand=vec(p.onSwing?.075:-step*.91+.03,.745-crouch+(p.onSwing?.70:0),z*1.89);
-      this.shapeRod(arm[0],sleeve,elbow,.057);
-      this.shapeRod(arm[1],elbow,hand,.044);
-      fist.position.copy(hand);
-    });
+    this.torso.position.set(crouching?.098:0,hipHeight,0);
+    this.torso.rotation.z=swinging?-.19:crouching?-.67:-.11*effort;
+    this.head.rotation.z=swinging?.06:crouching?.38:Math.cos(gait)*effort*.033;
+
+    for(const {upper,lower,shoe,arm,forearm,side} of this.limbs){
+      const phase=gait+(side<0?Math.PI:0);
+      const stride=Math.sin(phase)*effort;
+      const lift=Math.max(0,Math.cos(phase))*effort;
+      const z=side*.064;
+      const ankleX=swinging?-.05+side*.056:crouching?-.06+side*.035:
+        p.grounded?stride*.184+side*.067*(1-effort):side*.088-.058;
+      const ankleY=swinging?.137:crouching?.057:p.grounded?.056+lift*.075:.118+side*.042;
+      const hipX=crouching?.058:-.017;
+      const y=hipHeight-.055;
+      const dx=ankleX-hipX,dy=ankleY-y;
+      const distance=Math.hypot(dx,dy)||.001;
+      const bend=Math.sqrt(Math.max(0,.168**2-(distance*.5)**2));
+      const kneeX=(ankleX+hipX)*.5-dy*bend/distance;
+      const kneeY=(ankleY+y)*.5+dx*bend/distance;
+      upper.position.set(hipX,y,z);
+      upper.rotation.z=Math.atan2(kneeX-hipX,y-kneeY);
+      lower.position.set(kneeX,kneeY,z);
+      lower.rotation.z=Math.atan2(ankleX-kneeX,kneeY-ankleY);
+      shoe.position.set(ankleX,ankleY,z);
+      shoe.rotation.z=swinging?-.35:p.grounded?-.32*lift:-.20;
+      arm.rotation.z=swinging?2.76:crouching?.32:-stride*.62+.065;
+      forearm.rotation.z=swinging?.25:crouching?.45:p.grounded?.16+Math.max(0,-stride)*.49:.58;
+    }
+    if(swinging){
+      const hand=this.limbs[p.facing<0?0:1].forearm;
+      const grip=hand.localToWorld(this.gripPosition.set(0,-.139,0));
+      // The engine tracks the feet. Align the nearer hand with the rotating ring.
+      this.explorer.position.x+=p.x-.32*Math.sin(p.swingAngle)-grip.x;
+      this.explorer.position.y+=p.y+1.36-.32*Math.cos(p.swingAngle)-grip.y;
+    }
   }
 
   animateSpider(p,t,night,dt) {
@@ -892,7 +908,7 @@ export class JourneyScene {
     this.bell.rotation.z=p.bellTime>5.9?.35*Math.sin(t*27)*(p.bellTime-5.9):0;
     for(let i=0;i<this.eggMeshes.length;i++)this.eggMeshes[i].mark.visible=!p.eggs?.has(i);
     this.stride+=Math.abs(p.vx)*dt*2.8;
-    this.animateExplorer(p,t,reduce);
+    this.animateExplorer(p,reduce);
     const spiderVisible=p.x>=53&&p.x<=86;
     this.spider.visible=spiderVisible;
     this.spiderShadow.visible=spiderVisible;

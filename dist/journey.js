@@ -267,7 +267,7 @@ function tick(now) {
   const current=hurdles[chapter];
   if(chapter!==section){
     section=chapter;
-    chapterName.textContent=(mode==='play'?'Self Explore':'Guided Walk')+' Ãƒâ€šÃ‚Â· '+(chapter+1)+' / '+hurdles.length;
+    chapterName.textContent=(mode==='play'?'Self Explore':'Guided Walk')+' \u00b7 '+(chapter+1)+' / '+hurdles.length;
     challengeName.textContent=mode==='play'&&p.done?'The overlook':current.name;
   }
   if(visualTime>=toastUntil) {
