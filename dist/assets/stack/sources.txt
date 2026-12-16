@@ -1,0 +1,2 @@
+Brand marks: Simple Icons v16.0.0, https://github.com/simple-icons/simple-icons/tree/16.0.0
+Java: Devicon v2.17.0, https://github.com/devicons/devicon/blob/v2.17.0/icons/java/java-original.svg

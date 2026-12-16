@@ -5,24 +5,40 @@ const clamp=(x,min=0,max=1)=>Math.max(min,Math.min(max,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 function seeded(){let seed=41311;return()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};}
 
+function chamberPoint(u,v){
+  const x=(u-.5)*2,y=(v-.5)*2;
+  const edge=Math.pow(Math.abs(x),3)*10;
+  const island=Math.exp(-Math.pow(x/.47,2)-Math.pow((v-.44)/.17,2))*8;
+  const roof=smooth(.66,1,v)*8;
+  const relief=Math.sin(u*51+v*29)*Math.sin(v*31)*.34;
+  const back=35-edge-island-roof+relief;
+  const pool=Math.min(34,5.65/Math.max(.02,(.5-v)*29.25/31));
+  const depth=back+(pool-back)*(1-smooth(.26,.32,v));
+  return [x*26*depth/31,y*14.625*depth/31,-9-depth];
+}
+function tunnelPoint(angle,z){
+  const t=(17-z)/34,vertical=Math.sin(angle);
+  const radius=1+.055*Math.sin(angle*7+z*.42)+.025*Math.sin(angle*19-z*.8)+.018*Math.cos(angle*31+z*1.6);
+  return [Math.cos(angle)*(4.1+t*5.2)*radius,vertical*(vertical<0?8:3.4+t*2.4)*radius+.15*Math.sin(z*.18),z];
+}
+function caveRoosts(){
+  const tunnel=[
+    [2.08,2,.68,0],[1.02,-2,.65,0],[2.10,-9,.74,.15],
+  ].map(([angle,z,scale,minProgress])=>({anchor:tunnelPoint(angle,z),scale,minProgress}));
+  // The UVs mark the undersides of photographed ledges and stalactites.
+  const chamber=[
+    [.120,.805,1.06,.46],[.158,.846,.97,.49],[.181,.889,.93,.52],
+    [.365,.887,.97,.55],[.521,.904,.93,.57],[.619,.865,1.04,.57],
+    [.749,.824,1.16,.55],[.832,.811,1.04,.57],[.900,.847,1.03,.53],
+  ].map(([u,v,scale,minProgress])=>({anchor:chamberPoint(u,v),scale,minProgress}));
+  return [...tunnel,...chamber];
+}
+
 function chamberGeometry(){
-  // A photograph is projected onto a depth-displaced surface. The end-camera
-  // is the projection origin: nearer stone, island and water produce parallax.
+  // Project the photograph onto a displaced cavern surface.
   const geometry=new THREE.PlaneGeometry(52,29.25,220,140);
   const pos=geometry.attributes.position,uv=geometry.attributes.uv;
-  for(let i=0;i<pos.count;i++){
-    const u=uv.getX(i),v=uv.getY(i),x=(u-.5)*2,y=(v-.5)*2;
-    // Match the original composition from the arrival camera. Wall, roof,
-    // island and water shift by different amounts as the camera moves.
-    const edge=Math.pow(Math.abs(x),3)*10;
-    const island=Math.exp(-Math.pow(x/.47,2)-Math.pow((v-.44)/.17,2))*8;
-    const roof=smooth(.66,1,v)*8;
-    const relief=Math.sin(u*51+v*29)*Math.sin(v*31)*.34;
-    const back=35-edge-island-roof+relief;
-    const pool=Math.min(34,5.65/Math.max(.02,(.5-v)*29.25/31));
-    const depth=back+(pool-back)*(1-smooth(.26,.32,v));
-    pos.setXYZ(i,x*26*depth/31,y*14.625*depth/31,-9-depth);
-  }
+  for(let i=0;i<pos.count;i++)pos.setXYZ(i,...chamberPoint(uv.getX(i),uv.getY(i)));
   geometry.computeVertexNormals();return geometry;
 }
 function addChamber(scene,texture,nightTexture){
@@ -77,9 +93,7 @@ function addTunnel(scene,texture,random){
     const t=j/rings,z=17-t*34;
     for(let i=0;i<=segments;i++){
       const a=i/segments*Math.PI*2;
-      const folds=.055*Math.sin(a*7+z*.42)+.025*Math.sin(a*19-z*.8)+.018*Math.cos(a*31+z*1.6);
-      const radius=1+folds;
-      positions.push(Math.cos(a)*(4.1+t*5.2)*radius,Math.sin(a)*(Math.sin(a)<0?8:3.4+t*2.4)*radius+.15*Math.sin(z*.18),z);
+      positions.push(...tunnelPoint(a,z));
     }
   }
   for(let j=0;j<rings;j++)for(let i=0;i<segments;i++){const a=j*(segments+1)+i,b=a+segments+1;indices.push(a,b,a+1,a+1,b,b+1);}
@@ -153,7 +167,7 @@ export class LivingCave {
     addTunnel(this.scene,textures[0],seeded());
     this.particles=addParticles(this.scene,seeded());
     this.bats=new RealBatColony(this.scene,this.camera,this.host,this.renderer);
-    this.bats.load().catch(error=>console.warn('Bat asset:',error.message));
+    this.bats.load(caveRoosts()).catch(error=>console.warn('Bat asset:',error.message));
     this.ready=true;
     this.host.classList.add('space-ready');
   }

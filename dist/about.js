@@ -1,15 +1,12 @@
+import {mountStack} from './about-stack.js';
+import {sketchRoom} from './room-sketch.js';
+
 const rooms=[
   {id:'ai',name:'AI & Machine Learning',short:'AI & Machine<br>Learning',color:'#8f9f96',mark:'✳',title:'Intelligence, with context.',lead:'Making AI useful starts with asking what it needs to understand.',paragraphs:['My AI interests connect the foundations of machine learning with the behaviour of modern language models. Neural networks are a way to reason about patterns; LLMs add a different question: how do we turn those patterns into something a person can use?','Retrieval-Augmented Generation is where those ideas meet information. I’m interested in connecting retrieval, context and generation so that a system can work with relevant knowledge. That same curiosity extends to neural architectures and the decisions behind an AI pipeline.'],skills:'Artificial Intelligence (AI) · AI/ML · Artificial Neural Networks · Large Language Models (LLMs) · Retrieval-Augmented Generation (RAG) · AI Foundations'},
   {id:'development',name:'Development & Programming',short:'Development &<br>Programming',color:'#8c9eac',mark:'⌘',title:'Ideas need working systems.',lead:'The interesting part is the distance between a concept and a product someone can actually use.',paragraphs:['Python and C++ give me different ways to approach a problem: fast experimentation on one side, closer control over systems on the other. Web and app development bring that thinking into interfaces, services and the connections between them.','I like looking at the whole path: what the user is trying to do, what the application needs to remember, and what happens when something goes wrong. The aim is a functional product whose complexity is handled behind a clear experience.'],skills:'Python · C++ · Web Development · App Development'},
   {id:'design',name:'Design & Motion',short:'Design &<br>Motion',color:'#a8b29a',mark:'⌁',title:'An interface should feel considered.',lead:'Structure, typography and movement are all part of the same conversation.',paragraphs:['UI and UX design shape how an idea becomes understandable. I work across Figma, web design and graphic design to explore hierarchy, interaction and visual character, from the broad structure down to the details of a screen.','Animation is another design material. A transition can explain a change; a scroll animation can reveal a relationship. This portfolio is a place to explore that connection between function and expression, with motion that responds to the person using it.'],skills:'UI Design · UX Design (UED) · Web Design · Figma · Graphic Design · Animation · Motion Design · Scroll Animation'},
   {id:'hardware',name:'Hardware & Networking',short:'Hardware &<br>Networking',color:'#b4aca0',mark:'⌑',title:'Beyond the screen.',lead:'Software gets more interesting when it has to talk to the physical world.',paragraphs:['IoT and Arduino bring code into contact with devices, signals and real constraints. They invite a different kind of prototyping: thinking about inputs, outputs and the path between a physical event and a software response.','Networking provides the other half of that connection. IPv4 addressing, wireless access, application layer services and protocol standards help explain how information travels. I’m interested in understanding the infrastructure beneath the interface, rather than treating connectivity as a given.'],skills:'Internet of Things (IoT) · Arduino IDE · Wireless Access · IPv4 Addressing · Application Layer Services · Network Types · Protocol Standards'},
   {id:'finance',name:'FinTech, Finance & Strategy',short:'FinTech, Finance<br>& Strategy',color:'#a69b9a',mark:'◇',title:'Technology, with an economic lens.',lead:'A product also needs a reason to exist in the world around it.',paragraphs:['My interests in blockchain, cryptocurrency, finance and trade finance connect technical systems with the movement of value. I’m curious about how workflows, information and incentives shape a financial product.','Strategy adds another layer: deciding what matters, managing the work and communicating an idea clearly. Project management, management and marketing help connect the engineering of a product with the people and organisations it is meant to serve.'],skills:'Blockchain · Cryptocurrency · Finance · Trade Finance · Project Management · Management · Marketing'}
-];
-
-const stacks=[
-  {id:'data',name:'AI & Data',verb:'Understand',caption:'Explore patterns. Give models context.',icon:'<path d="M25 34 63 20 101 34 101 78 63 94 25 78Z M25 34 63 53 101 34 M63 53V94 M25 78 101 34 M25 34 101 78"/><circle cx="63" cy="53" r="8"/>',rows:[['Python','Experiments & data workflows'],['PyTorch','Neural architectures · LNNs & GNNs'],['RAG pipelines','Retrieval, context & generation'],['R','Statistical exploration']],detail:'The exploratory bench: from data and statistical questions to neural architectures and retrieval pipelines.'},
-  {id:'systems',name:'Backend & Systems',verb:'Connect',caption:'Build the services. Keep things moving.',icon:'<path d="M28 20h70v24H28ZM28 52h70v24H28ZM63 76v18M42 94h42"/><path d="M39 32h3m8 0h3m-14 32h3m8 0h3M77 32h10M77 64h10"/>',rows:[['FastAPI · Node.js','APIs & application services'],['PostgreSQL · Firebase','Data, storage & application state'],['Docker · Kubernetes','Packaging & orchestration'],['C/C++ · Java','Programming & systems foundations']],detail:'The connective bench: application services, persistent data and the infrastructure needed to run them.'},
-  {id:'interface',name:'Frontend & Design',verb:'Make it felt',caption:'Shape the experience people touch.',icon:'<rect x="21" y="19" width="84" height="61" rx="8"/><path d="M21 34h84M34 27h1m7 0h1m7 0h1M43 49l-9 8 9 8m40-16 9 8-9 8M69 44 57 70M49 94h28M63 80v14"/>',rows:[['React','Web interfaces & interactions'],['React Native','App experiences'],['HTML / CSS','Structure, layout & visual detail'],['Figma','Prototyping & custom typography']],detail:'The experience bench: translate the underlying system into screens, interactions and a visual language people can understand.'}
 ];
 
 const about=document.querySelector('#about');
@@ -23,9 +20,9 @@ const roomScenes={
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const gallery=document.querySelector('#door-gallery');
 const dialog=document.querySelector('#skill-room');
-let openedDoor=null,openTimer=null;
+let openedDoor=null,openTimer=null,stopSketch=()=>{};
 gallery.innerHTML=rooms.map(room=>`<button class="skill-door" data-room="${room.id}" style="--door-paint:${room.color}" aria-label="Open ${room.name} room" aria-haspopup="dialog" aria-expanded="false"><span class="door-architecture" aria-hidden="true"><span class="door-frame"><span class="room-beyond"><span>${room.mark}</span></span><span class="door-leaf"><span class="door-plaque">${room.short}</span><span class="door-handle"></span><span class="door-keyhole"></span></span></span><span class="door-floor"></span></span><span class="door-caption">${room.short}</span><span class="door-invite">Open room <span aria-hidden="true">＋</span></span></button>`).join('');
-function closeDoor(){clearTimeout(openTimer);if(openedDoor){openedDoor.classList.remove('is-open');openedDoor.setAttribute('aria-expanded','false');openedDoor.focus({preventScroll:true});openedDoor=null;}}
+function closeDoor(){clearTimeout(openTimer);stopSketch();stopSketch=()=>{};if(openedDoor){openedDoor.classList.remove('is-open');openedDoor.setAttribute('aria-expanded','false');openedDoor.focus({preventScroll:true});openedDoor=null;}}
 gallery.addEventListener('click',event=>{
   const button=event.target.closest('[data-room]');if(!button||openedDoor)return;
   const room=rooms.find(r=>r.id===button.dataset.room);openedDoor=button;button.classList.add('is-open');button.setAttribute('aria-expanded','true');
@@ -36,7 +33,14 @@ gallery.addEventListener('click',event=>{
   document.querySelector('#room-body').innerHTML=room.paragraphs.map(p=>`<p>${p}</p>`).join('');
   document.querySelector('#room-skills').textContent=room.skills;
   dialog.style.setProperty('--room-accent',room.color);
-  openTimer=setTimeout(()=>{if(about.hidden){closeDoor();return;}dialog.showModal();},reduced.matches?0:760);
+  const bounds=button.getBoundingClientRect();
+  const origin=event.detail?{x:event.clientX,y:event.clientY}:{x:bounds.left+bounds.width/2,y:bounds.top};
+  openTimer=setTimeout(()=>{
+    if(about.hidden){closeDoor();return;}
+    dialog.scrollTop=0;
+    dialog.showModal();
+    if(!reduced.matches)stopSketch=sketchRoom(document.querySelector('#room-scene'),origin);
+  },reduced.matches?0:760);
 });
 document.querySelector('#room-close').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('close',closeDoor);
@@ -45,10 +49,7 @@ dialog.addEventListener('cancel',event=>event.stopPropagation());
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&dialog.open)event.stopImmediatePropagation();},true);
 addEventListener('hashchange',()=>{if(location.hash!=='#about'){clearTimeout(openTimer);if(dialog.open)dialog.close();else closeDoor();}});
 
-const workbench=document.querySelector('#stack-workbench');
-workbench.innerHTML=stacks.map((stack,i)=>`<article class="stack-station ${i===0?'is-selected':''}" data-station="${stack.id}"><button class="station-select" aria-pressed="${i===0}" aria-controls="stack-explanation"><span class="station-verb">${stack.verb}</span><svg viewBox="0 0 126 112" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${stack.icon}</svg><span class="station-name">${stack.name}</span><span class="station-caption">${stack.caption}</span></button><dl>${stack.rows.map(([name,use])=>`<div><dt>${name}</dt><dd>${use}</dd></div>`).join('')}</dl></article>`).join('');
-workbench.addEventListener('click',event=>{const button=event.target.closest('.station-select');if(!button)return;const selected=button.closest('[data-station]');for(const station of workbench.querySelectorAll('[data-station]')){const active=station===selected;station.classList.toggle('is-selected',active);station.querySelector('button').setAttribute('aria-pressed',String(active));}document.querySelector('#stack-explanation').textContent=stacks.find(s=>s.id===selected.dataset.station).detail;});
-document.querySelector('#stack-explanation').textContent=stacks[0].detail;
+mountStack(document.querySelector('#stack-workbench'),about,reduced);
 
 const chapters=[...about.querySelectorAll('[data-chapter]')];
 const chapterButtons=[...about.querySelectorAll('[data-chapter-target]')];
