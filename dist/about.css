@@ -171,13 +171,11 @@
 }
 .about-portrait-column::before{
   content:"";position:absolute;inset:0;z-index:-1;
-  background:linear-gradient(155deg,#ffedf4be 0%,#f7d4e783 55%,#f6d6e9ea 100%),
-    url('./assets/about-blossom-grove.webp') 39% 52%/cover no-repeat;
+  background:linear-gradient(155deg,#ffedf4be 0%,#f7d4e783 55%,#f6d6e9ea 100%);
 }
 [data-theme="dark"] .about-portrait-column::before{
   background:radial-gradient(ellipse at 55% 26%,#8f4a6959,transparent 65%),
-    linear-gradient(155deg,#2e1d2db3,#321e2dc9 52%,#241721f0),
-    url('./assets/about-blossom-grove.webp') 39% 52%/cover no-repeat;
+    linear-gradient(155deg,#2e1d2db3,#321e2dc9 52%,#241721f0);
 }
 .about-introduction .about-copy{
   position:relative;left:auto;order:1;width:100%;max-width:625px;
