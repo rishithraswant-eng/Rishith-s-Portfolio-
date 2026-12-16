@@ -28,6 +28,7 @@ const groups=[
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const step=1/120;
 const settleTime=.45;
+const capsuleAspect=1.72;
 
 export function mountStack(root,scrollRoot,reduced) {
   root.innerHTML='<div class="stack-controls"><ul class="stack-legend" aria-label="Tool groups"></ul><button class="stack-reset" type="button">Drop again <span aria-hidden="true">↻</span></button></div><div class="stack-tray" role="group" aria-label="Interactive tech stack"></div>';
@@ -53,24 +54,25 @@ export function mountStack(root,scrollRoot,reduced) {
     }
   }
 
-  let width=0,height=0,radius=0,active=false,started=false;
+  let width=0,height=0,radius=0,halfWidth=0,active=false,started=false;
   let frame=0,prior=0,bank=0,quiet=0,drag=null,selected=null;
   let suppressClick=false;
 
   function render(){
     for(const tool of tools){
-      tool.button.style.transform='translate3d('+(tool.x-radius).toFixed(2)+'px,'+(tool.y-radius).toFixed(2)+'px,0)';
-      tool.button.style.setProperty('--roll',tool.angle.toFixed(2)+'deg');
+      tool.button.style.transform='translate3d('+(tool.x-halfWidth).toFixed(2)+'px,'+(tool.y-radius).toFixed(2)+'px,0)';
+      tool.button.style.setProperty('--slosh',(Math.sin(tool.angle*.027)*10+clamp(tool.vx*.025,-11,11)).toFixed(2)+'deg');
     }
   }
 
   function rest(){
-    const columns=Math.max(1,Math.floor((width-20)/(radius*2+10)));
+    const stride=halfWidth*2+10;
+    const columns=Math.max(1,Math.floor((width-12)/stride));
     const rows=Math.ceil(tools.length/columns);
     const gap=Math.min(radius*2+13,(height-25)/rows);
     tools.forEach((tool,i)=>{
       const row=Math.floor(i/columns),end=Math.min(columns,tools.length-row*columns);
-      tool.x=width/2+(i%columns-(end-1)/2)*(radius*2+10);
+      tool.x=width/2+(i%columns-(end-1)/2)*stride;
       tool.y=height-15-(rows-row-.5)*gap;
       tool.vx=tool.vy=tool.angle=0;
     });
@@ -82,11 +84,13 @@ export function mountStack(root,scrollRoot,reduced) {
     if(!tray.clientWidth||!tray.clientHeight)return;
     width=tray.clientWidth;
     height=tray.clientHeight;
-    radius=width<560?clamp(width/11.8,25,40):clamp(width/24,31,45);
+    radius=width<560?clamp(width/13.5,20,31):clamp(width/27,26,36);
+    halfWidth=radius*capsuleAspect;
     tray.style.setProperty('--diameter',radius*2+'px');
+    tray.style.setProperty('--capsule-width',halfWidth*2+'px');
     if(!started||reduced.matches){rest();return;}
     for(const tool of tools){
-      tool.x=clamp(tool.x*width/Math.max(1,previousWidth),radius,width-radius);
+      tool.x=clamp(tool.x*width/Math.max(1,previousWidth),halfWidth,width-halfWidth);
       tool.y=Math.min(height-radius,tool.y+height-previousHeight);
     }
     render();
@@ -99,7 +103,7 @@ export function mountStack(root,scrollRoot,reduced) {
     drag=null;
     started=true;
     if(reduced.matches){rest();return;}
-    const columns=Math.max(1,Math.floor(width/(radius*2+12)));
+    const columns=Math.max(1,Math.floor(width/(halfWidth*2+12)));
     tools.forEach((tool,i)=>{
       const column=i%columns,row=Math.floor(i/columns);
       tool.x=(column+.5)*width/columns+(Math.random()-.5)*8;
@@ -114,6 +118,7 @@ export function mountStack(root,scrollRoot,reduced) {
 
   function tick(dt){
     const minDistance=radius*2;
+    const spine=2*(halfWidth-radius);
     for(const tool of tools){
       if(tool===drag?.tool)continue;
       tool.vy+=1080*dt;
@@ -121,8 +126,8 @@ export function mountStack(root,scrollRoot,reduced) {
       tool.x+=tool.vx*dt;
       tool.y+=tool.vy*dt;
       tool.angle+=tool.vx*dt*38/radius;
-      if(tool.x<radius||tool.x>width-radius){
-        tool.x=clamp(tool.x,radius,width-radius);
+      if(tool.x<halfWidth||tool.x>width-halfWidth){
+        tool.x=clamp(tool.x,halfWidth,width-halfWidth);
         tool.vx*=-.46;
       }
       if(tool.y>height-radius){
@@ -132,11 +137,13 @@ export function mountStack(root,scrollRoot,reduced) {
       }
     }
     for(let i=0;i<tools.length;i++)for(let j=i+1;j<tools.length;j++){
-      const a=tools[i],b=tools[j],dx=b.x-a.x,dy=b.y-a.y;
+      const a=tools[i],b=tools[j],x=b.x-a.x,dy=b.y-a.y;
+      // The rounded ends sit on either end of a horizontal spine.
+      const dx=Math.sign(x)*Math.max(0,Math.abs(x)-spine);
       if(Math.abs(dx)>=minDistance||Math.abs(dy)>=minDistance)continue;
       const distance=Math.hypot(dx,dy);
       if(distance>=minDistance)continue;
-      const nx=distance?dx/distance:1,ny=distance?dy/distance:0;
+      const nx=distance?dx/distance:0,ny=distance?dy/distance:1;
       const heldA=a===drag?.tool,heldB=b===drag?.tool;
       const overlap=(minDistance-distance)*(heldA||heldB?1:.52);
       if(!heldA){a.x-=nx*overlap;a.y-=ny*overlap;}
@@ -210,7 +217,7 @@ export function mountStack(root,scrollRoot,reduced) {
     drag.moved=true;
     const {tool}=drag;
     const bounds=tray.getBoundingClientRect();
-    const nextX=clamp(event.clientX-bounds.left+drag.offsetX,radius,width-radius);
+    const nextX=clamp(event.clientX-bounds.left+drag.offsetX,halfWidth,width-halfWidth);
     const nextY=clamp(event.clientY-bounds.top+drag.offsetY,radius,height-radius);
     const dt=Math.max(.012,(event.timeStamp-drag.last)/1000);
     tool.vx=clamp((nextX-tool.x)/dt,-1400,1400);
