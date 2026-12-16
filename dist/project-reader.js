@@ -12,7 +12,8 @@ function renderProject(i){
   document.querySelector('#case-category').textContent=p.category;
   document.querySelector('#case-title').textContent=p.title;
   document.querySelector('#case-summary').textContent=p.summary;
-  const cover=document.querySelector('#case-cover');cover.src=p.poster;cover.alt=p.name+' project illustration';
+  const cover=document.querySelector('#case-cover');cover.src=p.poster;cover.alt=p.name+' project cover';
+  dialog.querySelector('.case-image-caption').textContent=p.visualKind;
   document.querySelector('#case-repo').href=p.repo;
   document.querySelector('#case-position').textContent=String(activeCase+1).padStart(2,'0')+' / '+String(projects.length);
   document.querySelector('#case-stack').innerHTML=p.stack.map(s=>'<span>'+escapeHtml(s)+'</span>').join('');
