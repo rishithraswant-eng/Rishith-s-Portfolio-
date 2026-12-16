@@ -23,7 +23,10 @@ export class JourneyScene {
     this.frameSamples=0;
     this.rodAxis=new THREE.Vector3();
     this.dayFog=new THREE.Color(0x989f9a);
-    this.darkFog=new THREE.Color(0x353d3d);
+    this.darkFog=new THREE.Color(0x303536);
+    this.dayMist=new THREE.Color(0xb0b8b4);
+    this.nightMist=new THREE.Color(0x808986);
+    this.nightGroundMist=new THREE.Color(0x646f6c);
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.renderer.domElement.setAttribute('aria-hidden','true');
     this.renderer.domElement.addEventListener('webglcontextlost',event=>{
@@ -255,23 +258,28 @@ export class JourneyScene {
     };
     for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
       const u=x/canvas.width,v=y/canvas.height;
-      const n=sample(u*5,v*4)*.62+sample(u*13,v*9)*.38;
-      const falloff=Math.sin(u*Math.PI)**2*Math.sin(v*Math.PI)**3.5;
+      const n=sample(u*4,v*3)*.58+sample(u*11,v*6)*.30+sample(u*21,v*12)*.12;
+      const falloff=Math.sin(u*Math.PI)**1.7*Math.sin(v*Math.PI)**2.8;
       const i=(x+y*canvas.width)*4;
       field.data[i]=222;field.data[i+1]=229;field.data[i+2]=225;
-      field.data[i+3]=Math.floor(255*falloff*n*.78);
+      field.data[i+3]=Math.floor(255*falloff*n);
     }
     ctx.putImageData(field,0,0);
     const texture=new THREE.CanvasTexture(canvas);
     this.mist=[];
-    for(let i=0;i<14;i++){
-      const material=new THREE.SpriteMaterial({map:texture,transparent:true,opacity:.42,depthWrite:false,fog:false});
-      const sprite=new THREE.Sprite(material);
-      const x=-12+i*10.7,z=-8-(i%5)*7,y=.2+(i%6)*.80;
-      sprite.renderOrder=2;
-      sprite.position.set(x,y,z);sprite.scale.set(22+i%3*4,3.5+i%4*1.4,1);
-      this.scene.add(sprite);
-      this.mist.push({sprite,x,y});
+    for(const ground of [false,true]){
+      for(let i=0;i<20;i++){
+        const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,fog:false});
+        const sprite=new THREE.Sprite(material);
+        const x=-14+i*8.1+(ground?4.1:0);
+        const z=ground?-1.7-(i%4)*1.9:-13-(i%5)*5.2;
+        const y=ground?-.05+(i%4)*.15:2.05+(i%6)*.66;
+        sprite.renderOrder=ground?4:2;
+        sprite.position.set(x,y,z);
+        sprite.scale.set(ground?17+i%3*3:28+i%3*5,ground?2.15+i%3*.44:5.2+i%4*.82,1);
+        this.scene.add(sprite);
+        this.mist.push({sprite,x,y,ground});
+      }
     }
   }
 
@@ -657,6 +665,7 @@ export class JourneyScene {
     const hood=fabric(0x101513), coat=fabric(0x171c1a), sleeve=fabric(0x1c211e);
     const shadow=fabric(0x0b100e), cuff=fabric(0x292f2b);
     const earcup=fabric(0x68716b), cushion=fabric(0x242c28);
+    const eye=new THREE.MeshBasicMaterial({color:0xd1d7cc,fog:false});
     this.explorer=new THREE.Group();
     this.scene.add(this.explorer);
     this.stride=0;
@@ -695,6 +704,7 @@ export class JourneyScene {
     const ringMesh=new THREE.CylinderGeometry(.068,.073,.017,20);
     const capMesh=new THREE.CylinderGeometry(.051,.054,.013,20);
     for(const side of [-1,1]){
+      this.sphere(.190,.223,side*.137,.025,.017,.012,eye,this.head);
       for(const [geometry,material,depth] of [
         [padMesh,cushion,.135],[ringMesh,earcup,.158],[capMesh,cushion,.170],
       ]){
@@ -841,10 +851,14 @@ export class JourneyScene {
     if(night!==this.night){
       this.night=night;
       this.scene.fog.color.copy(this.dayFog).lerp(this.darkFog,night);
-      this.scene.fog.density=.0175+night*.013;
+      this.scene.fog.density=.020+night*.019;
       this.ambient.intensity=1.62-night*.55;
       this.light.intensity=2.6-night*.82;
       for(const layer of this.forestLayers)layer.material.color.copy(layer.day).lerp(layer.dark,night);
+      for(const {sprite,ground} of this.mist){
+        sprite.material.color.copy(this.dayMist).lerp(ground?this.nightGroundMist:this.nightMist,night);
+        sprite.material.opacity=ground?.32+night*.49:.48+night*.40;
+      }
       this.waterNight.value=night;
     }
 
@@ -869,12 +883,11 @@ export class JourneyScene {
     this.spiderShadow.visible=spiderVisible;
     if(spiderVisible)this.animateSpider(p,t,night,dt);
     else {this.silk.visible=false;this.spiderReady=false;}
-    for(const {sprite,x,y} of this.mist){
+    for(const {sprite,x,y,ground} of this.mist){
       sprite.visible=Math.abs(x-p.x)<25;
       if(!sprite.visible)continue;
-      sprite.position.x=x+Math.sin(x*.09+t*.14)*.8;
-      sprite.position.y=y+Math.sin(x*.13-t*.12)*.22;
-      sprite.material.opacity=.56-night*.29;
+      sprite.position.x=x+Math.sin(x*.09+t*(ground?.19:.11))*(ground?1.8:1.2);
+      sprite.position.y=y+Math.sin(x*.13-t*.12)*(ground?.13:.26);
     }
 
     const mobile=this.host.clientWidth<700;
