@@ -164,18 +164,6 @@
 .about-introduction .about-portrait-column{
   position:relative;left:auto;bottom:auto;order:0;width:100%;
   height:clamp(395px,64vh,635px);min-height:0;max-height:none;margin:0;
-  isolation:isolate;overflow:hidden;border:1px solid var(--about-line);
-  border-radius:clamp(22px,4vw,58px) clamp(43px,8vw,132px) clamp(22px,4vw,58px) clamp(22px,4vw,58px);
-  background:var(--about-petal);
-  box-shadow:0 24px 55px #712f5320,inset 0 1px 1px #fff9;
-}
-.about-portrait-column::before{
-  content:"";position:absolute;inset:0;z-index:-1;
-  background:linear-gradient(155deg,#ffedf4be 0%,#f7d4e783 55%,#f6d6e9ea 100%);
-}
-[data-theme="dark"] .about-portrait-column::before{
-  background:radial-gradient(ellipse at 55% 26%,#8f4a6959,transparent 65%),
-    linear-gradient(155deg,#2e1d2db3,#321e2dc9 52%,#241721f0);
 }
 .about-introduction .about-copy{
   position:relative;left:auto;order:1;width:100%;max-width:625px;
