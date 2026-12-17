@@ -1,3 +1,5 @@
+import {mountStackTank} from './stack-tank.js';
+
 const groups=[
   {name:'AI & Data',color:'lagoon',tools:[
     ['Python','python','Experiments and data workflows'],
@@ -34,6 +36,7 @@ export function mountStack(root,scrollRoot,reduced) {
   root.innerHTML='<div class="stack-controls"><ul class="stack-legend" aria-label="Tool groups"></ul><button class="stack-reset" type="button">Drop again <span aria-hidden="true">↻</span></button></div><div class="stack-tray" role="group" aria-label="Interactive tech stack"></div>';
   const legend=root.querySelector('.stack-legend');
   const tray=root.querySelector('.stack-tray');
+  const tank=mountStackTank(tray,reduced);
   const reset=root.querySelector('.stack-reset');
   const details=document.querySelector('#stack-explanation');
   const tools=[];
@@ -63,6 +66,7 @@ export function mountStack(root,scrollRoot,reduced) {
       tool.button.style.transform='translate3d('+(tool.x-halfWidth).toFixed(2)+'px,'+(tool.y-radius).toFixed(2)+'px,0)';
       tool.button.style.setProperty('--slosh',(Math.sin(tool.angle*.027)*10+clamp(tool.vx*.025,-11,11)).toFixed(2)+'deg');
     }
+    tank.track(tools,radius);
   }
 
   function rest(){
@@ -84,6 +88,7 @@ export function mountStack(root,scrollRoot,reduced) {
     if(!tray.clientWidth||!tray.clientHeight)return;
     width=tray.clientWidth;
     height=tray.clientHeight;
+    tank.size(width,height);
     radius=width<560?clamp(width/13.5,20,31):clamp(width/27,26,36);
     halfWidth=radius*capsuleAspect;
     tray.style.setProperty('--diameter',radius*2+'px');
@@ -102,6 +107,7 @@ export function mountStack(root,scrollRoot,reduced) {
     drag?.tool.button.classList.remove('is-held');
     drag=null;
     started=true;
+    tank.reset();
     if(reduced.matches){rest();return;}
     const columns=Math.max(1,Math.floor(width/(halfWidth*2+12)));
     tools.forEach((tool,i)=>{
@@ -249,6 +255,7 @@ export function mountStack(root,scrollRoot,reduced) {
   new ResizeObserver(size).observe(tray);
   const visibility=new IntersectionObserver(([entry])=>{
     active=entry.isIntersecting;
+    tank.setActive(active);
     if(active){
       size();
       if(!started)drop();
@@ -261,6 +268,7 @@ export function mountStack(root,scrollRoot,reduced) {
   visibility.observe(tray);
   reduced.addEventListener('change',()=>{
     reset.hidden=reduced.matches;
+    tank.setActive(active);
     cancelAnimationFrame(frame);
     frame=0;
     if(reduced.matches)rest();
