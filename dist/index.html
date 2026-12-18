@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('rishith-pond-theme')==='dark'?'dark':'light';}catch{}</script>
+  <script>
+    // A fresh visit starts at Home; section links still work within the page.
+    history.scrollRestoration='manual';
+    if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);
+  </script>
   <meta name="theme-color" content="#164d4b">
   <meta name="description" content="Step into Rishith Raswant’s living pond. An interactive portfolio where imagination comes to life.">
   <title>Rishith Raswant — Imagination, alive.</title>
