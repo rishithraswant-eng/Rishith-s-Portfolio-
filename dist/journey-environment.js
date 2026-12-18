@@ -160,7 +160,7 @@ export function buildWoodland(scene) {
 export class JourneyWater {
   constructor(scene,clock,night,bankMaterial) {
     this.scene=scene;
-    this.reflection=new THREE.WebGLRenderTarget(448,280,{
+    this.reflection=new THREE.WebGLRenderTarget(innerWidth<700?224:448,innerWidth<700?140:280,{
       minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,
     });
     this.mirror=new THREE.OrthographicCamera();
@@ -241,7 +241,7 @@ export class JourneyWater {
     if(!patch)return;
     const height=patch.position.y;
     const changed=height!==this.mirroredHeight.value;
-    const interval=Math.abs(center-this.lastX)>.024?1/26:1/10;
+    const interval=innerWidth<700?1/12:(Math.abs(center-this.lastX)>.024?1/26:1/10);
     if(!changed&&time-this.lastTime<interval)return;
     this.lastTime=time;
     this.lastX=center;

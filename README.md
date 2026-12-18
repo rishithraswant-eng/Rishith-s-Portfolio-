@@ -50,3 +50,10 @@ The Work route now embeds the recording-based cave experience while retaining th
 
 ## Clear-water night and cave wildlife
 Night uses a separate photographic environment plate with visible submerged stones; the daylight composition is preserved. Fine UV refraction animates the surface without emissive contour lines. The pond shares broad blue/cyan/violet submerged illumination, multiplied into its existing stone detail. The cave has 300 fireflies with a separate additive, water-clipped mirrored pass. Six procedural mesh bats have keyboard-accessible projected hit targets and one-shot wake, unfold, flight and disappearance states. Product covers are source-grounded illustrative UI compositions, including original repository brand artwork where available; they are not captured app screenshots. Run verify-bats.mjs for the flight lifecycle test. Night asset provenance is in cave-water-v3-provenance.json.
+
+
+## Mobile performance and QA
+
+Scene images use compressed WebP versions; the portrait loads on entering About. Phones render the pond, portrait, cave and forest at 30 fps with lower pixel counts and simpler cave geometry. The phone project ribbon is a native swipe gallery instead of a second WebGL renderer. Touch capsule physics, all case studies, cave interactions, forest touch controls and Guided Walk remain available. Narrow/landscape layouts include safe-area spacing and larger navigation targets.
+
+Run `npm run check` for simulation and source checks. Run `node mobile-browser-qa.mjs` from this directory for Chrome touch-emulation tests (set `CHROME_BIN` if Chrome is elsewhere). It covers five skill dialogs, 18 capsules and dragging, 13 project dialogs, gallery scrolling, theme synchronization, simultaneous touch movement/jumping, all 12 guided stops, 320/360/390/430-pixel portrait and 667-pixel landscape layouts, desktop navigation, and reduced motion. It also records first paint under 100 ms network latency, 750 KB/s download and 4x CPU slowdown. Browser screenshots go to a temporary QA directory. Emulation is not a substitute for testing physical iOS/Android devices.

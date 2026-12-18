@@ -36,7 +36,7 @@ function caveRoosts(){
 
 function chamberGeometry(){
   // Project the photograph onto a displaced cavern surface.
-  const geometry=new THREE.PlaneGeometry(52,29.25,220,140);
+  const geometry=new THREE.PlaneGeometry(52,29.25,innerWidth<700?90:220,innerWidth<700?55:140);
   const pos=geometry.attributes.position,uv=geometry.attributes.uv;
   for(let i=0;i<pos.count;i++)pos.setXYZ(i,...chamberPoint(uv.getX(i),uv.getY(i)));
   geometry.computeVertexNormals();return geometry;
@@ -88,7 +88,7 @@ function addTunnel(scene,texture,random){
   void main(){float front=1.-smoothstep(-3.,14.,local.z);float tile=fract(local.z*.067+atan(local.y,local.x)*.6);vec2 uv=vec2(.015+.12*tile,.045+.88*fract(local.y*.073+local.z*.019));vec3 stone=texture2D(map,uv).rgb;float grain=.78+.22*sin(local.y*19.+sin(local.x*13.)+local.z*7.);float light=.052+front*.40;vec3 color=stone*light*grain;float edge=pow(1.-abs(dot(normalize(n),normalize(vec3(.2,.2,1.)))),3.);color+=vec3(.003,.007,.003)*edge*front;gl_FragColor=vec4(color,1.);
   #include <colorspace_fragment>
   }`});
-  const segments=150,rings=44,positions=[],indices=[];
+  const segments=innerWidth<700?64:150,rings=innerWidth<700?20:44,positions=[],indices=[];
   for(let j=0;j<=rings;j++){
     const t=j/rings,z=17-t*34;
     for(let i=0;i<=segments;i++){
@@ -114,7 +114,7 @@ function addParticles(scene,random){
   const positions=[];for(let i=0;i<160;i++)positions.push((random()-.5)*17,(random()-.5)*10,15-random()*58);
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   const material=new THREE.PointsMaterial({color:0xb6c2a2,size:.019,transparent:true,opacity:.19,depthWrite:false,sizeAttenuation:true});scene.add(new THREE.Points(geometry,material));
-  const points=[],phases=[];for(let i=0;i<300;i++){const low=i>160;points.push((random()-.5)*(low?22:23),low?-4.8+random()*3.8:-2+random()*10,low?-27-random()*12:-12-random()*27);phases.push(random()*6.283);}
+  const points=[],phases=[];for(let i=0;i<(innerWidth<700?100:300);i++){const low=i>160;points.push((random()-.5)*(low?22:23),low?-4.8+random()*3.8:-2+random()*10,low?-27-random()*12:-12-random()*27);phases.push(random()*6.283);}
   const flies=new THREE.BufferGeometry();flies.setAttribute('position',new THREE.Float32BufferAttribute(points,3));flies.setAttribute('phase',new THREE.Float32BufferAttribute(phases,1));
   const makeMaterial=reflection=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:!reflection,blending:THREE.AdditiveBlending,uniforms:{clock:{value:0},night:{value:0},ratio:{value:1},waterLine:{value:.3},resolution:{value:new THREE.Vector2(1,1)}},vertexShader:`attribute float phase;uniform float clock;uniform float ratio;varying float shimmer;void main(){vec3 p=position;p.x+=sin(clock*.21+phase)*.55;p.y+=sin(clock*.28+phase*2.)*.4;p.z+=cos(clock*.16+phase)*.45;${reflection?'p.y=-11.4-p.y;':''}vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(${reflection?'440.':'210.'}*ratio/max(5.,-mv.z),3.,${reflection?'38.':'22.'});shimmer=.52+.48*pow(.5+.5*sin(clock*.7+phase),2.);}`,fragmentShader:`precision highp float;uniform float night;uniform float clock;uniform float waterLine;uniform vec2 resolution;varying float shimmer;void main(){vec2 p=gl_PointCoord-.5;${reflection?'p.x*=3.8;p.x+=sin(p.y*44.+clock*1.7)*.04;':''}float d=length(p);float halo=exp(-d*d*23.);float core=exp(-d*d*280.);vec3 color=mix(vec3(1.,.48,.055),vec3(1.,.89,.49),core);float alpha=(halo*.25+core*.8)*shimmer*night*${reflection?'.56':'1.'};${reflection?'alpha*=1.-smoothstep(waterLine-.015,waterLine+.005,gl_FragCoord.y/resolution.y);alpha*=.6+.4*sin(gl_PointCoord.y*63.+clock*2.);':''}gl_FragColor=vec4(color,alpha);}`});
   const fireflyMaterial=makeMaterial(false),reflectionMaterial=makeMaterial(true);scene.add(new THREE.Points(flies,fireflyMaterial));const reflections=new THREE.Points(flies,reflectionMaterial);reflections.renderOrder=10;scene.add(reflections);return [fireflyMaterial,reflectionMaterial];
@@ -126,7 +126,7 @@ export class LivingCave {
     this.scene=new THREE.Scene();
     this.scene.background=new THREE.Color(0x101b18);
     this.camera=new THREE.PerspectiveCamera(48,1,.1,140);
-    this.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+    this.renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     host.append(this.renderer.domElement);
     this.orbit=new THREE.Vector2();
@@ -158,7 +158,7 @@ export class LivingCave {
 
   async load() {
     const loader=new THREE.TextureLoader();
-    const textures=await Promise.all(['cave-chamber-v2.png','cave-chamber-night-v3.png'].map(name=>loader.loadAsync('./assets/'+name)));
+    const textures=await Promise.all(['cave-chamber-day.webp','cave-chamber-night.webp'].map(name=>loader.loadAsync('./assets/'+name)));
     for(const texture of textures){
       texture.colorSpace=THREE.SRGBColorSpace;
       texture.anisotropy=4;
@@ -224,7 +224,7 @@ export class LivingCave {
   resize() {
     const w=this.host.clientWidth,h=this.host.clientHeight;
     if(w<2||h<2)return;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,w<650?1.15:1.5));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,w<700?.85:1.25));
     this.renderer.setSize(w,h);
     this.camera.aspect=w/h;
     this.camera.fov=w<650?56:48;

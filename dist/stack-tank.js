@@ -31,7 +31,7 @@ export function mountStackTank(tray,reduced){
     width=w;
     height=h;
     depth=height*.29;
-    const ratio=Math.min(devicePixelRatio||1,1.5);
+    const ratio=Math.min(devicePixelRatio||1,innerWidth<700?1:1.5);
     for(const [canvas,ctx] of [[back,scenery],[front,glass]]){
       canvas.width=Math.round(width*ratio);
       canvas.height=Math.round(height*ratio);

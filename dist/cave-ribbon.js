@@ -25,7 +25,7 @@ export function mountRibbon(host,projects,openProject,reduced) {
   });
 
   let renderer;
-  if(!reduced){
+  if(!reduced&&!matchMedia('(max-width:700px)').matches){
     try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});}
     catch{renderer=null;}
   }

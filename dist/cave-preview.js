@@ -61,7 +61,9 @@ function updateLayout(p){
   let chapter=0;if(p>.23)chapter=1;if(p>.56)chapter=2;if(p>.85)chapter=3;
   buttons.forEach((b,i)=>{if(i===chapter)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});deeper.textContent=p>.85?'Start again':'Go deeper';root.style.setProperty('--p',p);
 }
+let lastPaint=0;
 function loop(now){
+  if(innerWidth<700&&now-lastPaint<32){requestAnimationFrame(loop);return;}lastPaint=now;
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!document.hidden&&active&&!modalOpen&&!collection.open){progress+=reduced?target-progress:(target-progress)*(1-Math.exp(-dt*6));time+=reduced?0:dt;night+=(nightTarget-night)*(1-Math.exp(-dt*3));updateLayout(progress);
     cave?.update(progress,night,time,dt);

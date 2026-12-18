@@ -1,0 +1,41 @@
+/* Touch layout keeps the site's scenes and gives controls room on small screens. */
+@media(max-width:700px){
+  #pond{height:100svh;height:100dvh;min-height:0}
+  .site-header{top:max(14px,env(safe-area-inset-top));left:16px;right:16px;min-height:100px}
+  .site-header .identity{gap:10px}.site-header .monogram{font-size:49px}.site-header .identity-name{font-size:9px}
+  .site-header .header-actions{position:static;display:block}
+  .site-header .header-actions .theme-toggle{position:absolute;right:0;top:0;min-height:44px;width:70px}
+  .site-header .header-actions .nav-shell{position:absolute;left:0;right:0;top:58px;display:flex;gap:0;padding:4px}
+  .site-header .header-actions .nav-item{flex:1;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;padding:8px 3px;font-size:12px}
+  .site-header .header-actions .ambient-toggle{width:44px;min-width:44px;height:44px}
+  .home-social{bottom:max(58px,calc(env(safe-area-inset-bottom) + 34px))}
+  .about-landing .about-chapters{bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100% - 24px);padding:5px}
+  .about-landing .about-chapters button{min-height:40px;padding-inline:9px;font-size:11px}
+  .about-introduction{padding-top:154px}
+  .about-landing .about-copy h2{font-size:clamp(44px,14vw,64px)}
+  .skill-room,.project-case{max-height:calc(100dvh - 24px);max-width:calc(100vw - 20px)}
+  .journey-world .journey-modes,.journey-world .journey-controls{top:137px}
+  .journey-world .journey-modes button{min-height:40px}
+  .journey-world .journey-controls{left:16px}.journey-world .journey-modes{right:16px}
+  .journey-touch:not([hidden]){bottom:max(12px,env(safe-area-inset-bottom))}
+  .journey-touch button{min-width:44px;min-height:44px}
+  .journey-logbook{width:calc(100vw - 24px);max-height:calc(100dvh - 32px)}
+}
+@media(max-width:700px) and (max-height:500px){
+  .site-header{left:12px;right:12px;top:8px;min-height:48px}
+  .site-header .identity-name{display:none}.site-header .monogram{font-size:40px}
+  .site-header .header-actions .theme-toggle{right:auto;left:48px;width:64px}
+  .site-header .header-actions .nav-shell{left:122px;top:0}
+  .hero{top:51%}.hero .greeting{font-size:16px}.hero .name-line{font-size:clamp(34px,8vw,55px)}.hero .tagline{margin-top:12px;font-size:14px}
+  .home-social{bottom:8px}.pond-corner-line,.pond-signature{display:none}
+  .journey-world .journey-controls,.journey-world .journey-modes{top:68px}
+  .journey-caption h2{font-size:24px}.journey-milestone{display:none}
+  .journey-world .journey-caption{max-width:65%;bottom:64px}
+  .about-introduction{padding-top:82px}
+}
+@media(max-width:700px){
+  .site-header>.identity{position:absolute;left:0;top:6px}
+  .journey-world .journey-modes button{font-size:11px;padding:8px 10px}
+  .journey-world .journey-controls{width:110px}
+  .journey-controls summary,.journey-controls>button{min-height:36px}
+}

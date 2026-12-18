@@ -234,6 +234,7 @@ function showMilestone(p) {
 function tick(now) {
   frame=0;
   if(root.hidden||document.hidden||logbook.open||!scene||stopped)return;
+  if(innerWidth<700&&prior&&now-prior<32){frame=requestAnimationFrame(tick);return;}
   const dt=prior?Math.min((now-prior)/1000,.075):STEP;
   prior=now;visualTime+=dt;
   let p=runner;

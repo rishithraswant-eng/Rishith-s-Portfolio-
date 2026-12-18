@@ -17,7 +17,7 @@ export class JourneyScene {
     this.scene=new THREE.Scene();
     this.camera=new THREE.OrthographicCamera(-10,10,5.5,-5.5,.1,110);
     this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:false,powerPreference:'high-performance'});
-    this.resolutionScale=Math.min(devicePixelRatio||1,1.0);
+    this.resolutionScale=Math.min(devicePixelRatio||1,innerWidth<700?.78:1.0);
     this.renderer.setPixelRatio(this.resolutionScale);
     this.averageFrame=1/60;
     this.frameSamples=0;
