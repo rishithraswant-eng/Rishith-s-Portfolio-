@@ -1,3 +1,4 @@
+import {isMobile,lowEffects,frameGap} from './device.js';
 import {mountStackTank} from './stack-tank.js';
 
 const groups=[
@@ -89,7 +90,7 @@ export function mountStack(root,scrollRoot,reduced) {
     width=tray.clientWidth;
     height=tray.clientHeight;
     tank.size(width,height);
-    radius=width<560?clamp(width/13.5,20,31):clamp(width/27,26,36);
+    radius=width<560?clamp(width/11.2,23,31):clamp(width/27,26,36);
     halfWidth=radius*capsuleAspect;
     tray.style.setProperty('--diameter',radius*2+'px');
     tray.style.setProperty('--capsule-width',halfWidth*2+'px');
@@ -167,6 +168,7 @@ export function mountStack(root,scrollRoot,reduced) {
 
   function animate(now){
     frame=0;
+    if(isMobile&&prior&&now-prior<frameGap()){frame=requestAnimationFrame(animate);return;}
     if(!active)return;
     bank+=prior?Math.min(.14,(now-prior)/1000):step;
     prior=now;

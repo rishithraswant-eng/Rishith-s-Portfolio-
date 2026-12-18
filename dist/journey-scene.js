@@ -1,3 +1,4 @@
+import {isMobile,lowEffects,frameGap} from './device.js';
 import * as THREE from './vendor/three.module.js';
 import {EGGS,SWING,shutterHeight,gust} from './journey-engine.js';
 import {milestones} from './journey-data.js';
@@ -17,7 +18,7 @@ export class JourneyScene {
     this.scene=new THREE.Scene();
     this.camera=new THREE.OrthographicCamera(-10,10,5.5,-5.5,.1,110);
     this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:false,powerPreference:'high-performance'});
-    this.resolutionScale=Math.min(devicePixelRatio||1,innerWidth<700?.78:1.0);
+    this.resolutionScale=Math.min(devicePixelRatio||1,isMobile?.78:1.0);
     this.renderer.setPixelRatio(this.resolutionScale);
     this.averageFrame=1/60;
     this.frameSamples=0;
@@ -863,7 +864,7 @@ export class JourneyScene {
     }
 
     this.averageFrame+=.055*(dt-this.averageFrame);
-    if(++this.frameSamples%90===0&&this.averageFrame>1/45&&this.resolutionScale>.68){
+    if(++this.frameSamples%90===0&&this.averageFrame>(isMobile?1/20:1/45)&&this.resolutionScale>.68){
       this.resolutionScale=Math.max(.68,this.resolutionScale-.11);
       this.renderer.setPixelRatio(this.resolutionScale);
       this.resize();
@@ -890,7 +891,7 @@ export class JourneyScene {
       sprite.position.y=y+Math.sin(x*.13-t*.12)*(ground?.13:.26);
     }
 
-    const mobile=this.host.clientWidth<700;
+    const mobile=isMobile;
     const target=p.x+(mobile?1.05:2.55);
     if(Math.abs(p.x-this.lastX)>8||!this.camX||reduce)this.camX=target;
     else this.camX+=(target-this.camX)*(1-Math.exp(-dt*4.9));

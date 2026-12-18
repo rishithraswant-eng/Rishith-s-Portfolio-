@@ -1,3 +1,4 @@
+import {isMobile,lowEffects,frameGap} from './device.js';
 import {LivingCave} from './cave-space.js';
 import {openProject} from './project-reader.js';
 import {mountRibbon} from './cave-ribbon.js';
@@ -16,7 +17,7 @@ function selectProject(slug){if(collection.open)collection.close();if(embedded)p
 function setTheme(value){const dark=value==='dark';nightTarget=dark?1:0;document.documentElement.dataset.theme=dark?'dark':'light';document.querySelector('#theme-toggle').setAttribute('aria-checked',String(dark));}
 try{setTheme(localStorage.getItem('rishith-pond-theme'));}catch{setTheme('light');}
 document.querySelector('#theme-toggle').addEventListener('click',()=>{const value=nightTarget?'light':'dark';setTheme(value);try{localStorage.setItem('rishith-pond-theme',value);}catch{}});
-window.addEventListener('message',event=>{if(!embedded||event.origin!==location.origin||event.source!==parent)return;if(event.data?.type==='cave:theme')setTheme(event.data.value);if(event.data?.type==='cave:active')active=Boolean(event.data.value);});
+window.addEventListener('message',event=>{if(!embedded||event.origin!==location.origin||event.source!==parent)return;if(event.data?.type==='cave:theme')setTheme(event.data.value);if(event.data?.type==='cave:effects')document.documentElement.dataset.effects=event.data.value;if(event.data?.type==='cave:active')active=Boolean(event.data.value);});
 document.addEventListener('project-reader-state',event=>modalOpen=event.detail.open);
 let target=0,progress=0,last=performance.now(),time=0,frame=0;
 let cave,gallery;
@@ -63,7 +64,7 @@ function updateLayout(p){
 }
 let lastPaint=0;
 function loop(now){
-  if(innerWidth<700&&now-lastPaint<32){requestAnimationFrame(loop);return;}lastPaint=now;
+  if(now-lastPaint<frameGap()){requestAnimationFrame(loop);return;}lastPaint=now;
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!document.hidden&&active&&!modalOpen&&!collection.open){progress+=reduced?target-progress:(target-progress)*(1-Math.exp(-dt*6));time+=reduced?0:dt;night+=(nightTarget-night)*(1-Math.exp(-dt*3));updateLayout(progress);
     cave?.update(progress,night,time,dt);

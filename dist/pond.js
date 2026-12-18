@@ -1,3 +1,4 @@
+import {isMobile,lowEffects,frameGap} from './device.js';
 import {WaterSurface} from './water.js';
 
 import {PondAudio} from './audio.js';
@@ -179,7 +180,7 @@ class Jellyfish{
 
   update(dt,t){let ax=Math.sin(t*.3+this.phase)*3,ay=Math.cos(t*.22+this.phase)*3;const dx=this.x-mouse.x,dy=this.y-mouse.y,d=Math.hypot(dx,dy);if(mouse.active&&d<200&&d>0){ax+=dx/d*(200-d)*.8;ay+=dy/d*(200-d)*.8;}this.vx=(this.vx+ax*dt)*Math.pow(.6,dt);this.vy=(this.vy+ay*dt)*Math.pow(.6,dt);this.x+=this.vx*dt;this.y+=this.vy*dt;if(this.x<30)this.vx+=4;if(this.x>W-30)this.vx-=4;if(this.y<50)this.vy+=4;if(this.y>H-50)this.vy-=4;this.x=clamp(this.x,10,W-10);this.y=clamp(this.y,10,H-10);}
 
-  draw(t){ctx.save();if(darkMode){ctx.shadowColor=this.id%2?'#8bcaff':'#d7a5ff';ctx.shadowBlur=20;}ctx.translate(this.x,this.y);const R=this.radius*(.94+Math.sin(t*2.1+this.phase)*.06);ctx.rotate(Math.sin(t*.3+this.phase)*.3);const hue=this.id%2?'184,231,250':'230,205,250';
+  draw(t){ctx.save();if(darkMode){ctx.shadowColor=this.id%2?'#8bcaff':'#d7a5ff';ctx.shadowBlur=isMobile?0:20;}ctx.translate(this.x,this.y);const R=this.radius*(.94+Math.sin(t*2.1+this.phase)*.06);ctx.rotate(Math.sin(t*.3+this.phase)*.3);const hue=this.id%2?'184,231,250':'230,205,250';
 
     for(let i=0;i<12;i++){const a=i/12*TAU;ctx.beginPath();for(let k=0;k<=18;k++){const s=k/18,r=R*(.5+s*1.5),aa=a+Math.sin(t*1.4+s*6+i)*.15*s;const x=Math.cos(aa)*r,y=Math.sin(aa)*r+s*R*.4;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.strokeStyle=`rgba(${hue},.47)`;ctx.lineWidth=i%2?1.3:.85;ctx.stroke();}
 
@@ -195,7 +196,7 @@ class Jellyfish{
 
 function resize(){
 
-  const rect=pond.getBoundingClientRect();W=rect.width;H=rect.height;DPR=Math.min(devicePixelRatio||1,W<700?1:1.5);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);water.resize(W,H);fish.forEach(f=>f.reset());axolotls.forEach(a=>a.reset());jellies.forEach(j=>j.reset());
+  const rect=pond.getBoundingClientRect();W=rect.width;H=rect.height;DPR=Math.min(devicePixelRatio||1,isMobile?1:1.5);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);water.resize(W,H);fish.forEach(f=>f.reset());axolotls.forEach(a=>a.reset());jellies.forEach(j=>j.reset());
 
   if(paused)render(0);
 
@@ -218,7 +219,7 @@ function drawAtmosphere(){for(const p of motes){const x=((p.x*W+Math.sin(time*.0
 function render(dt){ctx.clearRect(0,0,W,H);for(const j of jellies){if(dt)j.update(dt,time);j.draw(time);}for(const a of axolotls){if(dt)a.update(dt,time);a.draw(time);}for(const f of fish){if(dt)f.update(dt,time);f.draw(time);}drawRipples();drawAtmosphere();water.render(time);}
 
 let lastPaint=0;
-function loop(now){if(innerWidth<700&&now-lastPaint<32){requestAnimationFrame(loop);return;}lastPaint=now;const dt=clamp((now-last)/1000,0,.04);last=now;if(!paused&&!document.hidden&&activeView==='pond'){time+=dt;render(dt);}requestAnimationFrame(loop);}
+function loop(now){if(now-lastPaint<frameGap()){requestAnimationFrame(loop);return;}lastPaint=now;const dt=clamp((now-last)/1000,0,.04);last=now;if(!paused&&!document.hidden&&activeView==='pond'){time+=dt;render(dt);}requestAnimationFrame(loop);}
 
 requestAnimationFrame(loop);
 
@@ -280,6 +281,10 @@ ambientButton.addEventListener('click',async()=>{
   try{musicWanted=await audio.toggle();syncPondAudio();}catch{showToast('Pond audio isn’t available in this browser.');}
 });
 document.addEventListener('visibilitychange',()=>syncPondAudio());
+const effects=document.createElement('button');effects.type='button';effects.id='effects-toggle';effects.hidden=!isMobile;
+function syncEffects(){effects.textContent='Effects: '+(lowEffects()?'Light':'Full');effects.setAttribute('aria-pressed',String(lowEffects()));}
+effects.title='Use lighter effects for smoother performance';effects.addEventListener('click',async()=>{const {setEffects}=await import('./device.js');setEffects(lowEffects()?'full':'light');});
+document.querySelector('.site-header').append(effects);document.addEventListener('effectschange',syncEffects);syncEffects();
 
 function ensurePortrait(){if(portrait)return;const stage=document.querySelector('.portrait-stage');const image=stage.querySelector('img');image.src=image.dataset.src;portrait=new PortraitParticles(stage);}
 if(activeView==='about'){ensurePortrait();portrait.setActive(true);}

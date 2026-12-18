@@ -1,3 +1,4 @@
+import {isMobile} from './device.js';
 import {mountStack} from './about-stack.js';
 import {sketchRoom} from './room-sketch.js';
 
@@ -49,11 +50,20 @@ dialog.addEventListener('cancel',event=>event.stopPropagation());
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&dialog.open)event.stopImmediatePropagation();},true);
 addEventListener('hashchange',()=>{if(location.hash!=='#about'){clearTimeout(openTimer);if(dialog.open)dialog.close();else closeDoor();}});
 
+if(isMobile)document.querySelector('#about-stack .chapter-heading>p').textContent='Drag, toss, and tap a tool.';
 mountStack(document.querySelector('#stack-workbench'),about,reduced);
 
 const chapters=[...about.querySelectorAll('[data-chapter]')];
 const chapterButtons=[...about.querySelectorAll('[data-chapter-target]')];
-for(const button of chapterButtons)button.addEventListener('click',()=>{const target=document.getElementById(button.dataset.chapterTarget);about.scrollTo({top:target.offsetTop,behavior:reduced.matches?'instant':'smooth'});});
+for(const button of chapterButtons){
+  button.addEventListener('pointerdown',event=>{if(isMobile)event.preventDefault();});
+  button.addEventListener('click',event=>{
+    event.preventDefault();button.focus({preventScroll:true});
+    const target=document.getElementById(button.dataset.chapterTarget);
+    const top=about.scrollTop+target.getBoundingClientRect().top-about.getBoundingClientRect().top;
+    about.scrollTo({top,behavior:reduced.matches||isMobile?'instant':'smooth'});
+  });
+}
 if('IntersectionObserver' in window){
   const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){for(const button of chapterButtons){const active=button.dataset.chapterTarget===entry.target.id;button.classList.toggle('is-current',active);if(active)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');}}},{root:about,rootMargin:'-20% 0px -45% 0px',threshold:0});
   chapters.forEach(chapter=>observer.observe(chapter));

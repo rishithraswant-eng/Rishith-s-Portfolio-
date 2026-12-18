@@ -1,7 +1,7 @@
 // A lightweight, resolution-capped water surface. The pond remains visible if WebGL is unavailable.
 export class WaterSurface {
   constructor(canvas) {
-    this.canvas=canvas;this.night=0;this.nightTarget=0; this.gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,powerPreference:'low-power'});
+    this.canvas=canvas;this.night=0;this.nightTarget=0; this.gl=matchMedia('(pointer:coarse), (max-width:700px)').matches?null:canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,powerPreference:'low-power'});
     const gl=this.gl; if(!gl)return;
     const vertex=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
     const fragment=`precision mediump float;

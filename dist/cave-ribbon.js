@@ -1,3 +1,4 @@
+import {isMobile,lowEffects,frameGap} from './device.js';
 import * as THREE from './vendor/three.module.js';
 
 const subdiv=16;
@@ -25,7 +26,7 @@ export function mountRibbon(host,projects,openProject,reduced) {
   });
 
   let renderer;
-  if(!reduced&&!matchMedia('(max-width:700px)').matches){
+  if(!reduced&&!isMobile){
     try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});}
     catch{renderer=null;}
   }

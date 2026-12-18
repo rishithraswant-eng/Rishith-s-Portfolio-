@@ -1,7 +1,7 @@
 import {openProject} from './project-reader.js';
 const root=document.querySelector('#work'),frame=document.querySelector('#work-cave');
 const send=(type,value)=>frame.contentWindow?.postMessage({type,value},location.origin);
-function sync(){if(!root.hidden&&!frame.getAttribute('src'))frame.src=frame.dataset.src;send('cave:active',!root.hidden);send('cave:theme',document.documentElement.dataset.theme);if(root.hidden&&document.querySelector('#project-case').open)document.querySelector('#project-case').close();}
+function sync(){if(!root.hidden&&!frame.getAttribute('src'))frame.src=frame.dataset.src;send('cave:active',!root.hidden);send('cave:theme',document.documentElement.dataset.theme);send('cave:effects',document.documentElement.dataset.effects);if(root.hidden&&document.querySelector('#project-case').open)document.querySelector('#project-case').close();}
 frame.addEventListener('load',sync);
 new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['hidden']});
 new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -48,3 +48,5 @@ window.addEventListener('pagehide',()=>music.pause());
 window.addEventListener('pageshow',syncMusic);
 syncMusic();
 sync();
+
+document.addEventListener("effectschange",sync);

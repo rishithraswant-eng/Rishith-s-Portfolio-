@@ -1,3 +1,4 @@
+import {isMobile,lowEffects,frameGap} from './device.js';
 import * as THREE from './vendor/three.module.js';
 
 const up=new THREE.Vector3(0,1,0);
@@ -70,7 +71,7 @@ export function buildWoodland(scene) {
     {depth:-5.4,spacing:5.6,day:0x242c28,night:0x090f0e,height:12},
   ];
   return layers.map(({depth,spacing,day,night,height},layer)=>{
-    const material=new THREE.MeshStandardMaterial({color:day,vertexColors:true,roughness:.98,side:THREE.DoubleSide});
+    const material=isMobile?new THREE.MeshLambertMaterial({color:day,vertexColors:true,side:THREE.FrontSide}):new THREE.MeshStandardMaterial({color:day,vertexColors:true,roughness:.98,side:THREE.DoubleSide});
     material.onBeforeCompile=shader=>{
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 barkUv;');
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbarkUv=uv;');
@@ -103,7 +104,7 @@ export function buildWoodland(scene) {
           point(root+lean,base+treeHeight,z-.46),
         ];
         const axis=new THREE.CatmullRomCurve3(trunk);
-        barkTube(batch,trunk,layer<2?9:16,layer<2?6:10,
+        barkTube(batch,trunk,isMobile?6:(layer<2?9:16),isMobile?5:(layer<2?6:10),
           t=>.022+wide*(1-t)**.85+wide*.42*Math.exp(-55*t*t),tint,jitter);
         const branches=layer<2?3:2+Math.floor(random()*5);
         const sprouts=treeHeight<10.4&&random()>.38;
@@ -118,7 +119,7 @@ export function buildWoodland(scene) {
           const rise=.20+random()*1.60;
           const elbow=point(a.x+reach*(.32+random()*.31),a.y+drop,a.z+(random()-.5)*1.27);
           const tip=point(a.x+reach,a.y+drop+rise,a.z+(random()-.5)*1.83);
-          barkTube(batch,[a,elbow,tip],layer<2?4:8,layer<2?5:7,t=>.005+wide*.32*(1-t)**1.28,tint,jitter+i);
+          barkTube(batch,[a,elbow,tip],isMobile?4:(layer<2?4:8),isMobile?4:(layer<2?5:7),t=>.005+wide*.32*(1-t)**1.28,tint,jitter+i);
           if(layer>1){
             if(sprouts&&i>0&&random()>.36){
               foliage(batch,tip,.49+random()*.46,.22+random()*.32,54,tint,random);
@@ -160,7 +161,7 @@ export function buildWoodland(scene) {
 export class JourneyWater {
   constructor(scene,clock,night,bankMaterial) {
     this.scene=scene;
-    this.reflection=new THREE.WebGLRenderTarget(innerWidth<700?224:448,innerWidth<700?140:280,{
+    this.reflection=new THREE.WebGLRenderTarget(isMobile?160:448,isMobile?100:280,{
       minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,
     });
     this.mirror=new THREE.OrthographicCamera();
@@ -241,7 +242,7 @@ export class JourneyWater {
     if(!patch)return;
     const height=patch.position.y;
     const changed=height!==this.mirroredHeight.value;
-    const interval=innerWidth<700?1/12:(Math.abs(center-this.lastX)>.024?1/26:1/10);
+    const interval=isMobile?1/5:(Math.abs(center-this.lastX)>.024?1/26:1/10);
     if(!changed&&time-this.lastTime<interval)return;
     this.lastTime=time;
     this.lastX=center;

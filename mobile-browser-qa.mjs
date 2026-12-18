@@ -33,12 +33,12 @@ try{
   };
   const until=async expr=>{
     for(let i=0;i<90;i++){if(await ev(expr))return;await wait(104);}
-    console.log(await ev('({ready:document.readyState,focus:document.activeElement.id})'));
+    console.log(await ev('({ready:document.readyState,focus:document.activeElement.id,hash:location.hash,opened:document.querySelectorAll(".skill-door.is-open").length})'));
     throw Error('Did not reach '+expr);
   };
   const shot=async name=>{
     const frame=await send('Page.captureScreenshot',{format:'png'});
-    await writeFile(join(folder,name),Buffer.from(frame.data,'base64'));
+    await writeFile(resolve(process.env.QA_SCREENSHOTS||folder,name),Buffer.from(frame.data,'base64'));
   };
   await send('Runtime.enable');await send('Page.enable');
 
@@ -52,10 +52,14 @@ try{
   const loading=await ev(`({paint:performance.getEntriesByType('paint').map(x=>({name:x.name,ms:Math.round(x.startTime)})),bytes:performance.getEntriesByType('resource').reduce((n,r)=>n+r.decodedBodySize,0),portrait:performance.getEntriesByType('resource').some(r=>r.name.includes('rishith-cutout'))})`);
   assert.equal(loading.portrait,false);console.log('Throttled home',loading);
   await send('Emulation.setCPUThrottlingRate',{rate:1});await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+  await shot('Phone-v2-home.png');
+  assert.equal(await ev('document.documentElement.dataset.effects'),'light');
+  await tap('#effects-toggle');await until('document.documentElement.dataset.effects==="full"');await tap('#effects-toggle');await until('document.documentElement.dataset.effects==="light"');
   await tap('[data-view="about"]');await until('!document.querySelector("#about").hidden');
   await until('document.querySelector(".portrait-stage").classList.contains("particles-ready")');
+  await shot('Phone-v2-about.png');
   await tap('[data-chapter-target="about-skills"]');await wait(700);
-  for(let i=0;i<5;i++){await ev(`document.querySelectorAll('.skill-door')[${i}].click()`);await until('document.querySelector("#skill-room").open');assert(await ev('document.querySelector("#skill-room").scrollWidth<=innerWidth'));await ev('document.querySelector("#room-close").click()');await wait(100);}
+  for(let i=0;i<5;i++){await ev(`document.querySelectorAll('.skill-door')[${i}].click()`);await until('document.querySelector("#skill-room").open');assert(await ev('document.querySelector("#skill-room").scrollWidth<=innerWidth'));await ev('document.querySelector("#room-close").click()');await until('!document.querySelector(".skill-door.is-open")');}
   await tap('[data-chapter-target="about-stack"]');await wait(1700);
   assert.equal(await ev('document.querySelectorAll(".stack-token").length'),18);
   await shot('Phone-after-tank.png');
@@ -95,15 +99,21 @@ try{
   await tap('#journey-guide-pause');for(let i=0;i<12;i++){await until('document.querySelector("#journey-chapter").textContent.endsWith("'+(i+1)+' / 12")');await tap('#journey-guide-next');await wait(120);}
   await tap('#journey-play');
   
-  for(const [width,height] of [[320,740],[360,800],[430,932],[667,375]]){
+  for(const [width,height] of [[320,568],[360,640],[375,667],[390,844],[430,932],[667,375],[844,390],[932,430]]){
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:2,mobile:true});
     for(const route of ['pond','about','journey','work']){
       await ev(`location.hash='#${route}'`);await wait(240);
+      if(width===844||width===320)await shot(`Phone-v2-${width}-${route}.png`);
       const sizes=await ev(`({w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,nav:[...document.querySelectorAll('.nav-item')].map(e=>{const r=e.getBoundingClientRect();return{x:r.x,right:r.right,top:r.top,bottom:r.bottom}})})`);
       assert(sizes.scroll<=sizes.w+1,route+' horizontal overflow '+JSON.stringify(sizes));
       assert(sizes.nav.every(r=>r.x>=0&&r.right<=width+1&&r.top>=0&&r.bottom<=height),route+' clipped nav');
     }
+
+    await ev('location.hash="#journey"');await wait(150);
+    const overlap=await ev(`(()=>{const a=document.querySelector('.journey-modes').getBoundingClientRect(),b=document.querySelector('.journey-controls').getBoundingClientRect();return Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;})()`);
+    assert.equal(overlap,false,'Journey panels overlap at '+width);
     console.log('All routes fit',width,height);
+
   }
   await send('Emulation.setDeviceMetricsOverride',{width:1246,height:782,deviceScaleFactor:1,mobile:false});
   await send('Emulation.setTouchEmulationEnabled',{enabled:false});await ev('location.hash="#work"');await wait(600);await shot('Desktop-after-work.png');

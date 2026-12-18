@@ -1,3 +1,4 @@
+import {isMobile} from './device.js';
 import * as THREE from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {KTX2Loader} from './vendor/addons/loaders/KTX2Loader.js';
@@ -75,7 +76,7 @@ export class RealBatColony{
       }
       const inChamber=progress>=bat.minProgress&&this.camera.position.z>=group.position.z+.5;
       group.visible=inChamber;
-      if(inChamber)bat.mixer.update(dt);
+      if(inChamber&&!isMobile)bat.mixer.update(dt);
       const point=group.position.clone().project(this.camera);
       button.hidden=!inChamber||Math.abs(point.x)>.96||Math.abs(point.y)>.94||point.z>1;
       if(!button.hidden){

@@ -1,3 +1,4 @@
+import {isMobile,lowEffects,frameGap} from './device.js';
 const nodes=49;
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
@@ -31,7 +32,7 @@ export function mountStackTank(tray,reduced){
     width=w;
     height=h;
     depth=height*.29;
-    const ratio=Math.min(devicePixelRatio||1,innerWidth<700?1:1.5);
+    const ratio=Math.min(devicePixelRatio||1,isMobile?1:1.5);
     for(const [canvas,ctx] of [[back,scenery],[front,glass]]){
       canvas.width=Math.round(width*ratio);
       canvas.height=Math.round(height*ratio);
@@ -160,7 +161,7 @@ export function mountStackTank(tray,reduced){
     scenery.fillRect(0,0,width,height);
 
     scenery.globalCompositeOperation='screen';
-    scenery.filter='blur(5px)';
+    scenery.filter=isMobile?'none':'blur(5px)';
     for(let i=0;i<5;i++){
       const start=width*(.021+i*.237)+Math.sin(time*.46+i*1.64)*width*.023;
       const spread=width*(.034+(i%3)*.012);
@@ -222,7 +223,7 @@ export function mountStackTank(tray,reduced){
     glass.lineWidth=4.4;
     glass.strokeStyle=night?'#82e9db43':'#ecfff294';
     glass.shadowColor=night?'#7bf5e2':'#bffdf0';
-    glass.shadowBlur=13;
+    glass.shadowBlur=isMobile?0:13;
     glass.stroke();
     glass.shadowBlur=0;
     glass.lineWidth=1.35;
@@ -254,7 +255,7 @@ export function mountStackTank(tray,reduced){
   }
 
   function animate(now){
-    if(now-last>=27){
+    if(now-last>=(isMobile&&lowEffects()?66:27)){
       const dt=Math.min(.055,last?(now-last)/1000:1/30);
       last=now;
       time+=dt;
@@ -266,7 +267,7 @@ export function mountStackTank(tray,reduced){
 
   function setActive(next){
     active=next;
-    if(active&&!reduced.matches){
+    if(active&&!document.hidden&&!reduced.matches){
       if(!frame){last=0;frame=requestAnimationFrame(animate);}
       return;
     }
@@ -289,6 +290,7 @@ export function mountStackTank(tray,reduced){
     if(event.clientY-rect.top>heightAt(x)-10)ripple(x,108);
   });
 
+  document.addEventListener('visibilitychange',()=>setActive(active));
   return {size,setActive,track,reset(){contacts=new WeakMap();}};
 }
 
